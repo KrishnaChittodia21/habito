@@ -1,0 +1,968 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Habito · C · Aurora Kinetic</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=Martian+Mono:wdth,wght@75..112.5,300..600&family=Onest:wght@400..700&display=swap" rel="stylesheet">
+<script>
+  // theme from ?theme= before first paint (default dark)
+  (function () { var t = new URLSearchParams(location.search).get('theme'); document.documentElement.dataset.theme = t === 'light' ? 'light' : 'dark'; })();
+</script>
+<style>
+/* ======================================================================
+   Habito · Direction C · "Aurora Kinetic"
+   Violet-black void, drifting aurora, two glass elevations, liquid instruments.
+   Every colour token is light-dark(<daylight>, <night>); data-theme flips color-scheme.
+   ====================================================================== */
+:root {
+  color-scheme: dark;
+  --void: light-dark(#F5F2FF, #06050F);
+  --void-2: light-dark(#EAE4FF, #0E0B24);
+  --ink: light-dark(#1A1240, #F4F1FF);
+  --ink-2: light-dark(#3F3770, #CFC9F0);
+  --mute: light-dark(#585089, #A29CCB);
+  /* signals (text-safe tones) */
+  --violet: light-dark(#5537D0, #B9A8FF);
+  --cyan: light-dark(#04687D, #7EF0FF);
+  --solar: light-dark(#984704, #FFC58F);
+  --pink: light-dark(#B81D69, #FF8FC8);
+  --rose: light-dark(#BE1B4A, #FF6B8A);
+  --lime: light-dark(#2D7311, #B8FF8A);
+  /* vivid hues: fills, glows, liquid (never body text) */
+  --h-violet: #7C5CFF; --h-pink: #FF4FA3; --h-solar: #FFB86B; --h-cyan: #22E4FF;
+  /* glass: e1 = card, e2 = raised sheet / active */
+  --g1: light-dark(rgb(255 255 255 / .58), rgb(255 255 255 / .052));
+  --g1b: light-dark(rgb(255 255 255 / .38), rgb(255 255 255 / .018));
+  --g2: light-dark(rgb(255 255 255 / .82), rgb(160 140 255 / .13));
+  --g2b: light-dark(rgb(250 248 255 / .66), rgb(120 100 255 / .05));
+  --edge: light-dark(rgb(85 55 208 / .16), rgb(230 224 255 / .11));
+  --edge-2: light-dark(rgb(85 55 208 / .28), rgb(230 224 255 / .2));
+  --hi: light-dark(rgb(255 255 255 / .95), rgb(255 255 255 / .16));
+  --shade: light-dark(rgb(70 45 170 / .22), rgb(0 0 0 / .62));
+  --tint: light-dark(rgb(85 55 208 / .06), rgb(255 255 255 / .05));
+  --tint-2: light-dark(rgb(85 55 208 / .11), rgb(255 255 255 / .09));
+  --act-a: light-dark(#5B3FE0, #8B6CFF);
+  --act-b: light-dark(#B02A86, #E0479A);
+  --on-act: #FFFFFF;
+  --f-d: 'Archivo', ui-sans-serif, system-ui, sans-serif;
+  --f-b: 'Onest', ui-sans-serif, system-ui, sans-serif;
+  --f-m: 'Martian Mono', ui-monospace, Menlo, monospace;
+  --ease: cubic-bezier(.22, 1, .36, 1);
+  --ease-drawer: cubic-bezier(.32, .72, 0, 1);
+  --r-card: 22px;
+}
+html[data-theme="light"] { color-scheme: light; }
+* { box-sizing: border-box; margin: 0; }
+html, body { background: var(--void); color: var(--ink); }
+body { font: 400 15px/1.45 var(--f-b); font-variant-numeric: tabular-nums; -webkit-font-smoothing: antialiased; padding: 34px 40px 48px; min-height: 100vh; transition: background-color .5s var(--ease), color .5s var(--ease); }
+::selection { background: color-mix(in srgb, var(--h-violet) 45%, transparent); color: var(--ink); }
+:focus-visible { outline: 2px solid var(--violet); outline-offset: 2px; border-radius: 10px; }
+* { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--violet) 45%, transparent) transparent; }
+button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+.num, .d { font-variant-numeric: tabular-nums; }
+.d { font-family: var(--f-d); font-stretch: 122%; font-weight: 800; letter-spacing: -.02em; line-height: .95; }
+.m { font-family: var(--f-m); font-size: 12px; letter-spacing: .02em; font-weight: 400; }
+.press { transition: transform .18s var(--ease); }
+.press:active { transform: scale(.97); }
+svg.ic { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+svg.ic.s { width: 18px; height: 18px; }
+
+/* ---------- page header ---------- */
+.page-head { display: flex; gap: 40px; align-items: flex-end; justify-content: space-between; max-width: 2070px; margin: 0 auto 26px; position: relative; z-index: 1; }
+.page-head h1 { font: 800 34px/1 var(--f-d); font-stretch: 118%; letter-spacing: -.02em; }
+.page-head h1 span { background: linear-gradient(100deg, var(--violet), var(--pink) 55%, var(--solar)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.page-head p { color: var(--ink-2); max-width: 1180px; margin-top: 10px; font-size: 15px; }
+.seg { display: inline-flex; padding: 4px; border-radius: 999px; background: var(--g1); border: 1px solid var(--edge); backdrop-filter: blur(16px); }
+.seg button { min-height: 44px; padding: 0 20px; border-radius: 999px; font-weight: 600; color: var(--ink-2); transition: background .3s var(--ease), color .3s; }
+.seg button[aria-pressed="true"] { background: linear-gradient(110deg, var(--act-a), var(--act-b)); color: var(--on-act); box-shadow: 0 8px 24px -10px var(--h-violet); }
+.page-aur { position: fixed; inset: 0; pointer-events: none; overflow: hidden; }
+.page-aur i { position: absolute; width: 60vw; height: 60vw; border-radius: 50%; filter: blur(120px); opacity: .18; }
+.page-aur i:nth-child(1) { background: var(--h-violet); left: -10vw; top: -30vw; }
+.page-aur i:nth-child(2) { background: var(--h-pink); right: -20vw; top: 10vh; opacity: .1; }
+.frames { display: flex; flex-wrap: wrap; gap: 24px; justify-content: center; position: relative; z-index: 1; }
+figure { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+figcaption { font: 500 13px/1 var(--f-m); color: var(--mute); letter-spacing: .02em; }
+
+/* ---------- phone ---------- */
+.phone { position: relative; width: 390px; height: 844px; border-radius: 8px; overflow: hidden; isolation: isolate; container-type: inline-size;
+  background: radial-gradient(120% 70% at 50% 0%, var(--void-2), var(--void) 70%);
+  box-shadow: 0 0 0 1px var(--edge), 0 40px 90px -40px var(--shade); }
+.aur { position: absolute; inset: -20%; z-index: -1; pointer-events: none; }
+.aur i { position: absolute; border-radius: 50%; filter: blur(56px); mix-blend-mode: screen; will-change: transform; }
+html[data-theme="light"] .aur i { mix-blend-mode: multiply; opacity: .32 !important; filter: blur(64px); }
+.aur .b1 { width: 340px; height: 300px; left: 4%; top: 6%; background: var(--h-violet); opacity: .5; animation: drift1 22s ease-in-out infinite alternate; }
+.aur .b2 { width: 300px; height: 260px; right: 2%; top: 30%; background: var(--h-pink); opacity: calc(.34 - var(--warm, .3) * .14); animation: drift2 26s ease-in-out infinite alternate; }
+.aur .b3 { width: 320px; height: 280px; left: 18%; top: 54%; background: var(--h-cyan); opacity: calc(.26 - var(--warm, .3) * .2); animation: drift3 30s ease-in-out infinite alternate; }
+/* solar field: brightens as you near today's targets (--warm = kcal eaten / target) */
+.aur .b4 { width: 280px; height: 240px; right: 10%; top: 4%; background: var(--h-solar); opacity: calc(var(--warm, .3) * .42); animation: drift2 20s ease-in-out infinite alternate-reverse; }
+@keyframes drift1 { to { transform: translate(60px, 80px) scale(1.15); } }
+@keyframes drift2 { to { transform: translate(-70px, -40px) scale(.9); } }
+@keyframes drift3 { to { transform: translate(40px, -90px) scale(1.1); } }
+.grain { position: absolute; inset: 0; z-index: -1; pointer-events: none; opacity: .5;
+  background-image: radial-gradient(1px 1px at 20% 30%, rgb(255 255 255 / .35), transparent), radial-gradient(1px 1px at 70% 18%, rgb(255 255 255 / .25), transparent), radial-gradient(1px 1px at 82% 64%, rgb(255 255 255 / .3), transparent), radial-gradient(1px 1px at 36% 78%, rgb(255 255 255 / .2), transparent); }
+html[data-theme="light"] .grain { display: none; }
+
+.sb { position: absolute; top: 0; left: 0; right: 0; height: 44px; display: flex; align-items: center; justify-content: space-between; padding: 0 20px; z-index: 5; font: 600 15px/1 var(--f-b); }
+.sample { font: 500 12px/1 var(--f-m); padding: 6px 10px; border-radius: 999px; color: var(--ink-2); background: var(--tint); border: 1px solid var(--edge); }
+.scr { position: absolute; top: 44px; left: 0; right: 0; bottom: 90px; overflow-y: auto; overflow-x: hidden; padding: 6px 16px 28px; display: flex; flex-direction: column; gap: 10px; scrollbar-width: none; }
+.scr.full { bottom: 0; padding-bottom: 34px; }
+.scr::-webkit-scrollbar { display: none; }
+.scr > * { flex: none; animation: rise .9s var(--ease) backwards; animation-delay: calc(var(--f, 0) * 110ms + var(--i, 0) * 70ms + 150ms); }
+@keyframes rise { from { opacity: 0; transform: translateY(18px) scale(.98); filter: blur(10px); } }
+
+/* glass */
+.glass { position: relative; border-radius: var(--r-card); background: linear-gradient(165deg, var(--g1), var(--g1b)); border: 1px solid var(--edge);
+  backdrop-filter: blur(22px) saturate(150%); -webkit-backdrop-filter: blur(22px) saturate(150%);
+  box-shadow: inset 0 1px 0 var(--hi), 0 22px 44px -28px var(--shade); }
+.glass.e2 { background: linear-gradient(165deg, var(--g2), var(--g2b)); border-color: var(--edge-2); box-shadow: inset 0 1px 0 var(--hi), 0 30px 60px -26px var(--shade), 0 0 0 1px rgb(124 92 255 / .06); }
+.pad { padding: 16px; }
+.row { display: flex; align-items: center; gap: 10px; }
+.between { justify-content: space-between; }
+.h2 { font: 700 22px/1.1 var(--f-d); font-stretch: 112%; letter-spacing: -.01em; }
+.h3 { font: 650 17px/1.25 var(--f-b); }
+.sub { color: var(--mute); font-size: 13px; }
+.lbl { font: 500 12px/1.3 var(--f-m); color: var(--mute); letter-spacing: .02em; }
+.chip { display: inline-flex; align-items: center; gap: 6px; min-height: 30px; padding: 0 11px; border-radius: 999px; font: 600 13px/1 var(--f-b); background: var(--tint); border: 1px solid var(--edge); color: var(--ink-2); white-space: nowrap; }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 18px; border-radius: 999px; font: 650 15px/1 var(--f-b); }
+.btn.pri { color: var(--on-act); background: linear-gradient(110deg, var(--act-a), var(--act-b)); box-shadow: 0 10px 28px -10px rgb(124 92 255 / .8), inset 0 1px 0 rgb(255 255 255 / .3); }
+.btn.sec { background: var(--tint-2); border: 1px solid var(--edge-2); }
+/* honest-number grammar */
+.est { text-decoration: underline dashed 1.5px; text-underline-offset: 4px; text-decoration-color: color-mix(in srgb, currentColor 60%, transparent); }
+.tag { font: 500 12px/1 var(--f-m); padding: 3px 6px; border-radius: 6px; border: 1px dashed currentColor; opacity: .95; white-space: nowrap; }
+.tag.proj { border-style: dotted; color: var(--pink); }
+.tag.est { text-decoration: none; color: var(--solar); }
+/* diet marks (Indian convention: square + dot = veg, square + triangle = non-veg) */
+.mk { width: 16px; height: 16px; flex: none; }
+.mk.veg { color: var(--lime); } .mk.nv { color: var(--rose); }
+
+/* bottom nav: floating glass */
+.nav { position: absolute; left: 0; right: 0; bottom: 0; height: 90px; padding: 6px 10px 34px; display: grid; grid-template-columns: repeat(5, 1fr); z-index: 6;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--void) 40%, transparent), color-mix(in srgb, var(--void) 82%, transparent));
+  backdrop-filter: blur(24px) saturate(160%); -webkit-backdrop-filter: blur(24px) saturate(160%); border-top: 1px solid var(--edge); }
+.nav a { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-height: 50px; color: var(--mute); text-decoration: none; font: 600 12px/1 var(--f-b); position: relative; border-radius: 16px; }
+.nav a[aria-current] { color: var(--violet); }
+.nav a[aria-current]::before { content: ""; position: absolute; inset: 2px 8px; border-radius: 14px; background: radial-gradient(80% 90% at 50% 30%, rgb(124 92 255 / .32), transparent 75%); z-index: -1; }
+.nav a[aria-current] svg { filter: drop-shadow(0 0 8px rgb(124 92 255 / .7)); }
+
+/* ---------- liquid vessel ---------- */
+.vessel { display: block; filter: drop-shadow(0 0 16px color-mix(in srgb, var(--vc, #7C5CFF) 40%, transparent)); cursor: pointer; }
+.vessel svg { display: block; overflow: visible; }
+html[data-theme="light"] .vessel { filter: drop-shadow(0 6px 14px color-mix(in srgb, var(--vc, #7C5CFF) 30%, transparent)); }
+
+/* ---------- border beam (own CSS take on VengeanceUI's border-beam, MIT) ---------- */
+@property --ba { syntax: '<angle>'; initial-value: 0deg; inherits: false; }
+.beam { isolation: isolate; }
+.beam::before, .beam::after { content: ""; position: absolute; inset: -1px; border-radius: inherit; padding: 1.5px; pointer-events: none;
+  background: conic-gradient(from var(--ba), transparent 0 62%, var(--h-violet) 74%, var(--h-pink) 84%, var(--h-solar) 92%, transparent 100%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude;
+  animation: beam 4.2s linear infinite; }
+.beam::after { filter: blur(7px); opacity: .9; padding: 3px; }
+@keyframes beam { to { --ba: 360deg; } }
+
+/* ---------- Home ---------- */
+.hero { padding: 16px 16px 12px; overflow: hidden; }
+.hero::before { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; background: radial-gradient(70% 60% at 85% 0%, rgb(255 184 107 / calc(var(--warm) * .28)), transparent 70%); }
+.left-big { display: flex; align-items: baseline; gap: 8px; }
+.left-big .d { font-size: 58px; }
+.left-big .u { font: 600 17px/1.1 var(--f-b); color: var(--ink-2); }
+.hl-2 { display: flex; align-items: baseline; gap: 7px; margin-top: 8px; }
+.hl-2 .d { font-size: 30px; color: var(--violet); }
+.bank { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 12px; justify-items: center; }
+.bank .cap { text-align: center; margin-top: 8px; }
+.bank .cap b { display: block; font: 700 15px/1.2 var(--f-b); }
+.bank .cap span { font: 400 12px/1.3 var(--f-b); color: var(--mute); }
+.next { padding: 14px 14px 14px 16px; display: flex; align-items: center; gap: 12px; }
+.next .t { font: 500 13px/1 var(--f-m); color: var(--solar); }
+.pulse { width: 10px; height: 10px; border-radius: 50%; background: var(--h-solar); box-shadow: 0 0 0 0 rgb(255 184 107 / .6); animation: pulse 2.2s var(--ease) infinite; flex: none; }
+@keyframes pulse { 70% { box-shadow: 0 0 0 10px rgb(255 184 107 / 0); } 100% { box-shadow: 0 0 0 0 rgb(255 184 107 / 0); } }
+.duo { display: grid; grid-template-columns: 1.1fr .9fr; gap: 10px; }
+.duo .glass { padding: 14px; }
+.spark { width: 100%; height: 30px; margin-top: 4px; }
+
+/* ---------- Nutrition ---------- */
+.kbar { display: flex; height: 14px; border-radius: 999px; overflow: hidden; gap: 2px; margin-top: 10px; }
+.kbar i { display: block; height: 100%; }
+.kbar .done { background: linear-gradient(90deg, #22E4FF, #5FB8FF); box-shadow: 0 0 12px rgb(34 228 255 / .5); }
+.kbar .nx { border: 1.5px solid var(--h-solar); border-radius: 3px; background: rgb(255 184 107 / .14); }
+.kbar .pl { border: 1.5px dotted var(--violet); border-radius: 3px 999px 999px 3px; }
+.mac { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 12px; }
+.mac .m { display: block; margin-top: 2px; color: var(--ink); }
+.mac .tr { height: 6px; border-radius: 99px; background: var(--tint-2); overflow: hidden; margin-top: 5px; }
+.mac .tr i { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg, var(--h-violet), var(--h-pink)); width: 0; transition: width 1.4s var(--ease) .6s; }
+.meals { display: flex; flex-direction: column; gap: 2px; }
+.meal { display: grid; grid-template-columns: 44px 22px 1fr auto; gap: 8px; align-items: center; min-height: 40px; padding: 2px 4px; }
+.meal.big { min-height: 52px; }
+.meal .ti { font: 500 12px/1 var(--f-m); color: var(--mute); }
+.meal .nm { font: 600 15px/1.2 var(--f-b); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.meal .nm small { display: block; font: 400 13px/1.3 var(--f-b); color: var(--mute); overflow: hidden; text-overflow: ellipsis; }
+.meal .kc { font: 600 15px/1 var(--f-b); text-align: right; }
+.st { width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; }
+.st.done { background: rgb(34 228 255 / .16); color: var(--cyan); box-shadow: 0 0 10px rgb(34 228 255 / .35); }
+.st.nx { border: 2px solid var(--h-solar); box-shadow: 0 0 12px rgb(255 184 107 / .55); }
+.st.pl { border: 1.5px dotted var(--violet); }
+.sheet { overflow: hidden; }
+.sheet-h { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 8px; padding: 14px 16px 10px; width: 100%; text-align: left; min-height: 44px; }
+.sheet-b { display: grid; grid-template-rows: 1fr; transition: grid-template-rows .6s var(--ease-drawer); }
+.sheet.closed .sheet-b { grid-template-rows: 0fr; }
+.sheet-b > div { overflow: hidden; padding: 0 16px; }
+.sheet-b .in { transition: opacity .45s var(--ease), filter .45s var(--ease), transform .6s var(--ease-drawer); }
+.sheet.closed .in { opacity: 0; filter: blur(6px); transform: translateY(-10px) scale(.98); }
+.sheet .chev { transition: transform .5s var(--ease-drawer); }
+.sheet.closed .chev { transform: rotate(180deg); }
+.ing { width: 100%; border-collapse: collapse; font-size: 15px; }
+.ing td { padding: 5px 0; border-top: 1px solid var(--edge); }
+.ing td + td { text-align: right; padding-left: 8px; white-space: nowrap; }
+.ing tr.tot td { font-weight: 700; border-top: 1px solid var(--edge-2); }
+.swap { display: flex; gap: 8px; margin: 10px 0 0; overflow-x: auto; scrollbar-width: none; }
+
+/* ---------- Workout ---------- */
+.gl { position: relative; overflow: hidden; }
+.gl canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+.gl canvas:active { cursor: grabbing; }
+.gl .fb { display: none; position: absolute; inset: 0; }
+.gl.nogl .fb { display: block; }
+.gl.nogl canvas { display: none; }
+.viewer { height: 236px; }
+.vctl { position: absolute; right: 8px; top: 8px; display: flex; flex-direction: column; gap: 6px; z-index: 2; }
+.vctl button { width: 44px; height: 44px; border-radius: 14px; display: grid; place-items: center; background: var(--g2); border: 1px solid var(--edge-2); backdrop-filter: blur(12px); color: var(--ink); }
+.vctl button[aria-pressed="true"] { color: var(--violet); box-shadow: 0 0 14px rgb(124 92 255 / .45); }
+.tempo { position: absolute; left: 10px; bottom: 10px; right: 62px; display: flex; gap: 4px; z-index: 2; }
+.tempo span { flex: var(--w); height: 30px; border-radius: 10px; display: grid; place-items: center; font: 500 12px/1 var(--f-m); color: var(--ink-2); background: var(--g2); border: 1px solid var(--edge); backdrop-filter: blur(10px); transition: color .25s, background .25s, box-shadow .25s; }
+.tempo span.on { color: var(--on-act); background: linear-gradient(110deg, var(--act-a), var(--act-b)); box-shadow: 0 0 16px rgb(255 79 163 / .45); }
+.vnote { position: absolute; left: 12px; top: 10px; z-index: 2; font: 500 12px/1.3 var(--f-m); color: var(--ink-2); }
+.logger { padding: 6px 12px 10px; }
+.lrow { display: grid; grid-template-columns: 34px 1fr 64px 64px 46px; gap: 6px; align-items: center; min-height: 46px; padding: 0 4px; border-radius: 14px; }
+.lrow.hd { min-height: 30px; }
+.lrow .c { text-align: center; font: 600 17px/1 var(--f-b); }
+.lrow.done .c, .lrow.done .n { color: var(--ink-2); }
+.lrow.act { background: linear-gradient(110deg, rgb(124 92 255 / .2), rgb(255 79 163 / .1)); box-shadow: inset 0 0 0 1px rgb(124 92 255 / .45), 0 0 22px -6px rgb(124 92 255 / .6); }
+.lrow.pend { opacity: .7; }
+.inp { height: 40px; border-radius: 12px; display: grid; place-items: center; background: var(--tint-2); border: 1px solid var(--edge-2); font: 700 17px/1 var(--f-b); }
+.inp.ph { color: var(--mute); font: 500 14px/1 var(--f-b); }
+.tick { width: 44px; height: 44px; border-radius: 14px; display: grid; place-items: center; }
+.tick.on { color: var(--cyan); background: rgb(34 228 255 / .12); }
+.tick.go { color: var(--on-act); background: linear-gradient(110deg, var(--act-a), var(--act-b)); box-shadow: 0 8px 20px -8px var(--h-violet); }
+.tick.off { border: 1.5px dashed var(--edge-2); }
+.peek { position: absolute; left: 10px; right: 10px; bottom: 96px; z-index: 5; padding: 8px 14px 12px; border-radius: 20px; }
+.peek .grab { width: 36px; height: 5px; border-radius: 9px; background: var(--edge-2); margin: 0 auto 8px; }
+.cues li { margin: 0 0 6px 18px; color: var(--ink-2); }
+.cues li::marker { color: var(--violet); }
+
+/* ---------- Progress ---------- */
+.chart { width: 100%; height: 156px; display: block; margin-top: 4px; overflow: visible; }
+.chart text { font: 500 12px var(--f-m); fill: var(--mute); }
+.body3d { height: 330px; }
+.callout { position: absolute; z-index: 2; font: 500 12px/1.25 var(--f-m); color: var(--ink); pointer-events: none; display: flex; align-items: center; gap: 6px; transform: translateY(-50%); }
+.callout b { font: 700 15px/1.1 var(--f-b); display: block; }
+.callout small { color: var(--mute); font-size: 12px; }
+.callout::after { content: ""; width: 26px; height: 1px; background: linear-gradient(90deg, var(--cyan), transparent); order: 2; }
+.callout.r { flex-direction: row-reverse; text-align: right; }
+.callout.r::after { background: linear-gradient(270deg, var(--cyan), transparent); }
+.comp { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.comp > div { padding: 10px 10px 12px; border-radius: 16px; background: var(--tint); border: 1px solid var(--edge); }
+.comp .v { font: 800 22px/1 var(--f-d); font-stretch: 112%; margin: 6px 0 4px; }
+.mtab { width: 100%; border-collapse: collapse; font-size: 15px; }
+.mtab th { font: 500 12px/1 var(--f-m); color: var(--mute); text-align: right; padding: 0 0 8px; font-weight: 400; }
+.mtab th:first-child, .mtab td:first-child { text-align: left; }
+.mtab td { text-align: right; padding: 7px 0; border-top: 1px solid var(--edge); }
+.dn { color: var(--cyan); font-weight: 650; } .up { color: var(--solar); font-weight: 650; }
+.ach { display: flex; flex-wrap: wrap; gap: 8px; }
+.ach .chip { color: var(--ink); }
+.ach .chip svg { color: var(--cyan); }
+
+/* ---------- Onboarding ---------- */
+.steps8 { display: grid; grid-template-columns: repeat(8, 1fr); gap: 5px; }
+.steps8 i { height: 5px; border-radius: 9px; background: var(--tint-2); }
+.steps8 i.on { background: linear-gradient(90deg, var(--h-violet), var(--h-pink)); box-shadow: 0 0 10px rgb(124 92 255 / .7); }
+.steps8 i.cur { background: linear-gradient(90deg, var(--h-pink), var(--h-solar)); box-shadow: 0 0 12px rgb(255 79 163 / .8); }
+.ob-title { font: 800 31px/1 var(--f-d); font-stretch: 116%; letter-spacing: -.025em; }
+.week { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; }
+.day { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 12px 0 10px; min-height: 84px; border-radius: 16px; background: var(--tint); border: 1px solid var(--edge); transition: background .35s var(--ease), border-color .35s, box-shadow .35s; }
+.day b { font: 650 14px/1 var(--f-b); }
+.day span { font: 500 12px/1 var(--f-m); color: var(--mute); }
+.day[aria-pressed="true"] { background: linear-gradient(170deg, rgb(184 255 138 / .16), rgb(184 255 138 / .03)); border-color: color-mix(in srgb, var(--lime) 50%, transparent); box-shadow: 0 0 18px -6px rgb(184 255 138 / .6); }
+.day .mk { width: 20px; height: 20px; }
+.legend { display: flex; gap: 16px; margin-top: 10px; color: var(--ink-2); font-size: 13px; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.tog { min-height: 44px; padding: 0 16px; border-radius: 999px; display: inline-flex; align-items: center; gap: 8px; font: 600 15px/1 var(--f-b); background: var(--tint); border: 1px solid var(--edge); color: var(--ink-2); transition: all .3s var(--ease); }
+.tog[aria-pressed="true"] { color: var(--ink); background: linear-gradient(110deg, rgb(124 92 255 / .3), rgb(255 79 163 / .16)); border-color: rgb(124 92 255 / .6); box-shadow: 0 0 16px -4px rgb(124 92 255 / .55); }
+.tog[aria-pressed="false"] { text-decoration: line-through; text-decoration-color: var(--mute); }
+.field { min-height: 52px; border-radius: 16px; padding: 8px 12px; display: flex; align-items: center; gap: 8px; background: var(--tint); border: 1px solid var(--edge-2); }
+.token { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 6px 0 12px; border-radius: 10px; background: rgb(255 107 138 / .14); color: var(--ink); border: 1px solid rgb(255 107 138 / .35); font-weight: 600; }
+.token button { width: 32px; height: 32px; display: grid; place-items: center; color: var(--mute); }
+.stepper { display: flex; align-items: center; gap: 12px; }
+.stepper button { width: 48px; height: 48px; border-radius: 16px; display: grid; place-items: center; background: var(--tint-2); border: 1px solid var(--edge-2); }
+.stepper .d { font-size: 40px; width: 52px; text-align: center; }
+.slots { display: flex; gap: 6px; margin-top: 10px; }
+.slots i { flex: 1; height: 6px; border-radius: 9px; background: linear-gradient(90deg, var(--h-violet), var(--h-cyan)); box-shadow: 0 0 8px rgb(34 228 255 / .4); }
+.ob-foot { position: absolute; left: 0; right: 0; bottom: 0; padding: 14px 16px 34px; display: grid; grid-template-columns: 1fr 2fr; gap: 10px; z-index: 6;
+  background: linear-gradient(180deg, transparent, color-mix(in srgb, var(--void) 88%, transparent) 30%); }
+.ob-foot .btn { min-height: 54px; font-size: 16px; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; animation-delay: 0ms !important; transition-duration: .15s !important; }
+  .scr > * { filter: none; }
+}
+@media (prefers-reduced-transparency: reduce) { .glass { backdrop-filter: none; background: var(--void-2); } }
+</style>
+</head>
+<body>
+<div class="page-aur" aria-hidden="true"><i></i><i></i></div>
+
+<!-- icon sprite: 1.75 stroke, Lucide-like geometry -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></symbol>
+  <symbol id="i-food" viewBox="0 0 24 24"><path d="M3.5 11h17a8.5 8.5 0 0 1-17 0Z"/><path d="M12 11c.2-3.6 2-6 5.5-7"/><path d="M7 6.5c2 .3 3.6 1.8 4.2 4.5"/></symbol>
+  <symbol id="i-lift" viewBox="0 0 24 24"><path d="M6.5 6.5v11M3.5 9v6M17.5 6.5v11M20.5 9v6M6.5 12h11"/></symbol>
+  <symbol id="i-prog" viewBox="0 0 24 24"><path d="m3 17 6-6 4 4 8-8"/><path d="M15 7h6v6"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+  <symbol id="i-left" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
+  <symbol id="i-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+  <symbol id="i-up" viewBox="0 0 24 24"><path d="m18 15-6-6-6 6"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+  <symbol id="i-rot" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></symbol>
+  <symbol id="i-replay" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="m10 9 5 3-5 3z"/></symbol>
+  <symbol id="i-zoom" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5M11 8v6M8 11h6"/></symbol>
+  <symbol id="i-swap" viewBox="0 0 24 24"><path d="M7 4 3 8l4 4"/><path d="M3 8h14"/><path d="m17 20 4-4-4-4"/><path d="M21 16H7"/></symbol>
+  <symbol id="i-walk" viewBox="0 0 24 24"><circle cx="13" cy="4" r="2"/><path d="m9 21 2.5-6.5L14 16v5"/><path d="M7 11.5 10 8l3.5 1 2.5 3.5 2.5.5"/><path d="m11.5 14.5-.5-5"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4.5v15l12-7.5z"/></symbol>
+  <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></symbol>
+  <symbol id="i-veg" viewBox="0 0 16 16"><rect x="1.5" y="1.5" width="13" height="13" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="8" cy="8" r="3.2" fill="currentColor"/></symbol>
+  <symbol id="i-nv" viewBox="0 0 16 16"><rect x="1.5" y="1.5" width="13" height="13" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 4.3 11.6 11H4.4z" fill="currentColor"/></symbol>
+</svg>
+
+<header class="page-head">
+  <div>
+    <h1>Habito · C · <span>Aurora Kinetic</span></h1>
+    <p>Precision instruments made of light and liquid. A violet-black void with a slow aurora drifting behind two elevations of frosted glass; the aurora warms toward solar as the day's targets fill (Home is 62% through its calories, so it glows warmer than the other screens). Protein, water, calories and steps are luminous liquid vessels whose level is the real value: they rise on a spring, settle, and slosh when tapped. A border beam circles only the next action. Real three.js: a glass body with measurement bands and an Oct ghost, and a lat-pulldown mannequin looping at tempo 2-1-2. Measured numbers are solid, estimates dashed with "est.", projections dotted with "projected".</p>
+  </div>
+  <div class="seg" role="group" aria-label="Theme">
+    <button type="button" data-t="dark" aria-pressed="true">Dark</button>
+    <button type="button" data-t="light" aria-pressed="false">Light</button>
+  </div>
+</header>
+
+<main class="frames">
+
+<!-- ============ 1 · ONBOARDING ============ -->
+<figure>
+<div class="phone" style="--f:0;--warm:.15">
+  <div class="aur" aria-hidden="true"><i class="b1"></i><i class="b2"></i><i class="b3"></i><i class="b4"></i></div><div class="grain"></div>
+  <div class="sb"><span>16:40</span><span class="sample">Sample data</span></div>
+  <div class="scr full" style="padding-bottom:120px">
+    <div class="row between" style="min-height:44px">
+      <button class="press" aria-label="Back" style="width:44px;height:44px;display:grid;place-items:center;margin-left:-10px"><svg class="ic"><use href="#i-left"/></svg></button>
+      <span class="lbl">Step 5 of 8</span>
+    </div>
+    <div class="steps8" aria-label="Step 5 of 8"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="cur"></i><i></i><i></i><i></i></div>
+    <div style="margin-top:4px">
+      <h2 class="ob-title">Your food week</h2>
+      <p style="color:var(--ink-2);margin-top:10px">Tap a day to switch it. Habito plans every meal around these rules.</p>
+    </div>
+    <div class="glass pad">
+      <div class="week" id="week">
+        <button class="day press" aria-pressed="false" aria-label="Monday: non-veg"><b>Mon</b><svg class="mk nv"><use href="#i-nv"/></svg><span>NV</span></button>
+        <button class="day press" aria-pressed="true" aria-label="Tuesday: veg"><b>Tue</b><svg class="mk veg"><use href="#i-veg"/></svg><span>Veg</span></button>
+        <button class="day press" aria-pressed="false" aria-label="Wednesday: non-veg"><b>Wed</b><svg class="mk nv"><use href="#i-nv"/></svg><span>NV</span></button>
+        <button class="day press" aria-pressed="false" aria-label="Thursday: non-veg"><b>Thu</b><svg class="mk nv"><use href="#i-nv"/></svg><span>NV</span></button>
+        <button class="day press" aria-pressed="false" aria-label="Friday: non-veg"><b>Fri</b><svg class="mk nv"><use href="#i-nv"/></svg><span>NV</span></button>
+        <button class="day press" aria-pressed="true" aria-label="Saturday: veg"><b>Sat</b><svg class="mk veg"><use href="#i-veg"/></svg><span>Veg</span></button>
+        <button class="day press" aria-pressed="false" aria-label="Sunday: non-veg"><b>Sun</b><svg class="mk nv"><use href="#i-nv"/></svg><span>NV</span></button>
+      </div>
+      <div class="legend"><span class="row" style="gap:6px"><svg class="mk veg"><use href="#i-veg"/></svg>Veg · <b id="vegc">2</b> days</span><span class="row" style="gap:6px"><svg class="mk nv"><use href="#i-nv"/></svg>Non-veg (NV) · <b id="nvc">5</b> days</span></div>
+    </div>
+    <div>
+      <div class="h3" style="margin-bottom:10px">On non-veg days I eat</div>
+      <div class="chips">
+        <button class="tog press" aria-pressed="true"><svg class="ic s"><use href="#i-check"/></svg>Eggs</button>
+        <button class="tog press" aria-pressed="true"><svg class="ic s"><use href="#i-check"/></svg>Dairy</button>
+        <button class="tog press" aria-pressed="true"><svg class="ic s"><use href="#i-check"/></svg>Chicken</button>
+        <button class="tog press" aria-pressed="true"><svg class="ic s"><use href="#i-check"/></svg>Fish</button>
+        <button class="tog press" aria-pressed="false"><svg class="ic s"><use href="#i-x"/></svg>Mutton</button>
+      </div>
+    </div>
+    <div>
+      <label class="h3" style="display:block;margin-bottom:10px">Allergies / dislikes</label>
+      <div class="field"><span class="token">karela<button aria-label="Remove karela"><svg class="ic s"><use href="#i-x"/></svg></button></span><span style="color:var(--mute)">Add another…</span></div>
+    </div>
+    <div class="glass pad">
+      <div class="row between">
+        <div><div class="h3">Meals per day</div><div class="sub" style="margin-top:2px">3 meals + 2 snacks</div></div>
+        <div class="stepper"><button class="press" aria-label="Fewer meals"><svg class="ic"><use href="#i-minus"/></svg></button><span class="d" id="mealn">5</span><button class="press" aria-label="More meals"><svg class="ic"><use href="#i-plus"/></svg></button></div>
+      </div>
+      <div class="slots" id="slots"><i></i><i></i><i></i><i></i><i></i></div>
+    </div>
+  </div>
+  <div class="ob-foot"><button class="btn sec press">Back</button><button class="btn pri press">Continue<svg class="ic s"><use href="#i-right"/></svg></button></div>
+</div>
+<figcaption>1 · Onboarding: Your food week</figcaption>
+</figure>
+
+<!-- ============ 2 · HOME ============ -->
+<figure>
+<div class="phone" style="--f:1;--warm:.62">
+  <div class="aur" aria-hidden="true"><i class="b1"></i><i class="b2"></i><i class="b3"></i><i class="b4"></i></div><div class="grain"></div>
+  <div class="sb"><span>16:40</span><span class="sample">Sample data</span></div>
+  <div class="scr">
+    <div class="row between">
+      <div><div class="h2">Wednesday</div><div class="sub">10 Dec · 4:40 pm</div></div>
+      <div class="row" style="gap:6px"><span class="chip"><svg class="mk nv"><use href="#i-nv"/></svg>Non-veg</span><span class="chip">Pull day</span></div>
+    </div>
+
+    <section class="glass e2 hero" aria-label="Today's targets">
+      <div class="row between" style="align-items:flex-end">
+        <div>
+          <div class="left-big"><span class="d num" data-count="775">775</span><span class="u">kcal<br>left</span></div>
+          <div class="hl-2"><span class="d num" data-count="54">54</span><span style="font-weight:600;color:var(--ink-2)">g protein left</span></div>
+        </div>
+        <div style="text-align:right" class="lbl">target<br><span style="color:var(--ink);font:700 15px var(--f-b)">2,015 kcal</span></div>
+      </div>
+      <div class="bank">
+        <div><div class="vessel" data-v="1240" data-max="2015" data-c1="#FFD29A" data-c2="#FF4FA3" style="--vc:#FFB86B" role="img" aria-label="Calories 1,240 of 2,015"></div><div class="cap"><b>1,240</b><span>/2,015 kcal</span></div></div>
+        <div><div class="vessel" data-v="86" data-max="140" data-c1="#C9B8FF" data-c2="#7C5CFF" style="--vc:#7C5CFF" role="img" aria-label="Protein 86 of 140 grams"></div><div class="cap"><b>86 g</b><span>/140 protein</span></div></div>
+        <div><div class="vessel" data-v="1.9" data-max="3.1" data-c1="#A6F7FF" data-c2="#2A8CFF" style="--vc:#22E4FF" role="img" aria-label="Water 1.9 of 3.1 litres"></div><div class="cap"><b>1.9 L</b><span>/3.1 water</span></div></div>
+        <div><div class="vessel" data-v="6420" data-max="10000" data-c1="#7EF0FF" data-c2="#9B7CFF" style="--vc:#9B7CFF" role="img" aria-label="Steps 6,420 of 10,000"></div><div class="cap"><b>6,420</b><span>3,580 to 10k</span></div></div>
+      </div>
+    </section>
+
+    <section class="glass e2 next beam press" aria-label="Next action">
+      <span class="pulse"></span>
+      <div style="flex:1;min-width:0">
+        <div class="t">17:30 · Next</div>
+        <div class="h3" style="margin-top:4px">Evening snack</div>
+        <div class="sub" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Roasted chana 40 g + green tea · 150 kcal · P 8 g</div>
+      </div>
+      <button class="btn pri press" style="padding:0 18px">Log</button>
+    </section>
+
+    <div class="duo">
+      <section class="glass press">
+        <div class="row between"><span class="lbl">Workout</span><button class="btn pri press" aria-label="Start workout" style="width:44px;padding:0;margin:-6px -4px 0 0"><svg class="ic s"><use href="#i-play"/></svg></button></div>
+        <div class="h3" style="margin-top:4px">Pull: back &amp; biceps</div>
+        <div class="sub">6 exercises · ~55 min</div>
+      </section>
+      <section class="glass">
+        <div><span class="d" style="font-size:26px">84.6</span> <span class="sub">kg avg</span></div>
+        <div class="sub"><span class="dn">−3.4 kg</span> · 10 wks</div>
+        <svg class="spark" id="spark" viewBox="0 0 140 44" preserveAspectRatio="none" aria-label="Weight trend falling"></svg>
+      </section>
+    </div>
+
+    <section class="glass" style="padding:12px 14px">
+      <div class="row between">
+        <div class="row" style="gap:10px;min-width:0"><span class="st done" style="width:28px;height:28px"><svg class="ic s"><use href="#i-walk"/></svg></span>
+          <div style="min-width:0"><div style="font-weight:600">Morning walk · 25 min</div><div class="sub"><span class="est">110 kcal</span> <span class="tag est">est.</span></div></div></div>
+        <button class="btn sec press" style="padding:0 14px"><svg class="ic s"><use href="#i-plus"/></svg>Activity</button>
+      </div>
+    </section>
+  </div>
+  <nav class="nav" aria-label="Main">
+    <a href="#" aria-current="page"><svg class="ic"><use href="#i-home"/></svg>Home</a>
+    <a href="#"><svg class="ic"><use href="#i-food"/></svg>Nutrition</a>
+    <a href="#"><svg class="ic"><use href="#i-lift"/></svg>Workout</a>
+    <a href="#"><svg class="ic"><use href="#i-prog"/></svg>Progress</a>
+    <a href="#"><svg class="ic"><use href="#i-user"/></svg>Profile</a>
+  </nav>
+</div>
+<figcaption>2 · Home / Today</figcaption>
+</figure>
+
+<!-- ============ 3 · NUTRITION ============ -->
+<figure>
+<div class="phone" style="--f:2;--warm:.62">
+  <div class="aur" aria-hidden="true"><i class="b1"></i><i class="b2"></i><i class="b3"></i><i class="b4"></i></div><div class="grain"></div>
+  <div class="sb"><span>16:40</span><span class="sample">Sample data</span></div>
+  <div class="scr">
+    <div class="row between">
+      <div><div class="h2">Today's meals</div><div class="sub">Wed 10 Dec</div></div>
+      <span class="chip" style="color:var(--ink)"><svg class="mk nv"><use href="#i-nv"/></svg>Non-veg day</span>
+    </div>
+    <section class="glass pad" aria-label="Macros">
+      <div class="row between" style="align-items:baseline">
+        <div><span class="d" style="font-size:30px">1,240</span><span class="sub"> / 2,015 kcal</span></div>
+        <span class="lbl" style="color:var(--solar)">775 left</span>
+      </div>
+      <div class="kbar" aria-hidden="true"><i class="done" style="flex:420"></i><i class="done" style="flex:200"></i><i class="done" style="flex:620"></i><i class="nx" style="flex:150"></i><i class="pl" style="flex:625"></i></div>
+      <div class="row" style="gap:12px;margin-top:6px;font-size:12px;color:var(--mute)" ><span class="m" style="color:var(--cyan)">eaten</span><span class="m" style="color:var(--solar)">next</span><span class="m" style="color:var(--violet)">planned</span></div>
+      <div class="mac">
+        <div><span class="sub" style="color:var(--ink-2)">Protein</span><span class="m">86/140 g</span><div class="tr"><i data-w="61"></i></div></div>
+        <div><span class="sub" style="color:var(--ink-2)">Carbs</span><span class="m">131/238</span><div class="tr"><i data-w="55"></i></div></div>
+        <div><span class="sub" style="color:var(--ink-2)">Fat</span><span class="m">38/56 g</span><div class="tr"><i data-w="68"></i></div></div>
+        <div><span class="sub" style="color:var(--ink-2)">Fibre</span><span class="m">17/28 g</span><div class="tr"><i data-w="61"></i></div></div>
+      </div>
+    </section>
+    <div class="meals">
+      <div class="meal"><span class="ti">08:00</span><span class="st done"><svg class="ic s" style="width:13px;height:13px;stroke-width:2.5"><use href="#i-check"/></svg></span><div class="nm">Breakfast <span class="sub">· Masala oats, 2 eggs</span></div><span class="kc">420</span></div>
+      <div class="meal"><span class="ti">11:00</span><span class="st done"><svg class="ic s" style="width:13px;height:13px;stroke-width:2.5"><use href="#i-check"/></svg></span><div class="nm">Mid-morning <span class="sub">· Hung curd</span></div><span class="kc">200</span></div>
+      <div class="meal"><span class="ti">13:30</span><span class="st done"><svg class="ic s" style="width:13px;height:13px;stroke-width:2.5"><use href="#i-check"/></svg></span><div class="nm">Lunch <span class="sub">· Chicken curry, phulka</span></div><span class="kc">620</span></div>
+      <div class="meal big glass" style="border-radius:16px"><span class="ti" style="color:var(--solar)">17:30</span><span class="st nx"></span><div class="nm">Evening snack<small>Roasted chana 40 g + green tea</small></div><span class="kc">150</span></div>
+    </div>
+    <section class="glass e2 sheet" id="dinner">
+      <button class="sheet-h" aria-expanded="true" aria-controls="dinner-b">
+        <div style="min-width:0">
+          <div class="row" style="gap:8px"><span class="ti m" style="color:var(--violet)">20:30</span><span class="st pl" style="width:14px;height:14px"></span><span class="m" style="color:var(--violet)">planned</span><svg class="mk nv"><use href="#i-nv"/></svg></div>
+          <div class="h3" style="margin-top:6px">Dinner · Rohu fish curry</div>
+          <div class="sub">625 kcal · P 46 g · fibre 7 g</div>
+        </div>
+        <svg class="ic chev"><use href="#i-up"/></svg>
+      </button>
+      <div class="sheet-b" id="dinner-b"><div><div class="in">
+        <div class="row" style="margin:0 0 10px;gap:8px"><button class="btn pri press" style="flex:1.6"><svg class="ic s"><use href="#i-check"/></svg>Mark eaten</button><button class="btn sec press" style="flex:1"><svg class="ic s"><use href="#i-swap"/></svg>Swap</button></div>
+        <table class="ing">
+          <tr><td>Rohu fish</td><td>200 g</td><td>193</td><td>P 33</td></tr>
+          <tr><td>Rice, cooked</td><td>120 g</td><td>156</td><td>P 3</td></tr>
+          <tr><td>Moong dal, cooked</td><td>150 g</td><td>156</td><td>P 10</td></tr>
+          <tr><td>Mustard oil</td><td>1 tsp</td><td>45</td><td></td></tr>
+          <tr><td>Tomato-onion masala</td><td></td><td><span class="est">~45</span></td><td><span class="tag est">est.</span></td></tr>
+          <tr><td>Salad</td><td></td><td><span class="est">~30</span></td><td><span class="tag est">est.</span></td></tr>
+          <tr class="tot"><td>Total</td><td></td><td>625</td><td>P 46</td></tr>
+        </table>
+        <div class="lbl" style="margin-top:10px">Swap options</div><div class="swap" style="margin-top:6px">
+          <span class="chip"><svg class="ic s"><use href="#i-swap"/></svg><svg class="mk veg"><use href="#i-veg"/></svg>Paneer bhurji 120 g</span>
+          <span class="chip"><svg class="ic s"><use href="#i-swap"/></svg>Chicken tikka 150 g</span>
+        </div>
+        <div style="height:16px"></div>
+      </div></div></div>
+    </section>
+  </div>
+  <nav class="nav" aria-label="Main">
+    <a href="#"><svg class="ic"><use href="#i-home"/></svg>Home</a>
+    <a href="#" aria-current="page"><svg class="ic"><use href="#i-food"/></svg>Nutrition</a>
+    <a href="#"><svg class="ic"><use href="#i-lift"/></svg>Workout</a>
+    <a href="#"><svg class="ic"><use href="#i-prog"/></svg>Progress</a>
+    <a href="#"><svg class="ic"><use href="#i-user"/></svg>Profile</a>
+  </nav>
+</div>
+<figcaption>3 · Nutrition / Today's meals</figcaption>
+</figure>
+
+<!-- ============ 4 · WORKOUT ============ -->
+<figure>
+<div class="phone" style="--f:3;--warm:.3">
+  <div class="aur" aria-hidden="true"><i class="b1"></i><i class="b2"></i><i class="b3"></i><i class="b4"></i></div><div class="grain"></div>
+  <div class="sb"><span>16:40</span><span class="sample">Sample data</span></div>
+  <div class="scr" style="padding-bottom:96px">
+    <div class="row between">
+      <div><div class="h2">Lat pulldown</div><div class="sub">1 of 6 · Pull: back &amp; biceps</div></div>
+      <div style="text-align:right"><div class="m" style="color:var(--violet);font-size:15px">18:32</div><div class="lbl">session</div></div>
+    </div>
+    <section class="glass e2 gl viewer" id="lift" aria-label="Lat pulldown 3D demo, drag to rotate">
+      <span class="vnote">Lats glow · drag to rotate</span>
+      <div class="vctl"><button class="press" id="l-rot" aria-pressed="true" aria-label="Auto-rotate"><svg class="ic s"><use href="#i-rot"/></svg></button><button class="press" id="l-rep" aria-label="Replay"><svg class="ic s"><use href="#i-replay"/></svg></button><button class="press" id="l-zoom" aria-pressed="false" aria-label="Zoom"><svg class="ic s"><use href="#i-zoom"/></svg></button></div>
+      <div class="tempo" id="tempo"><span style="--w:2">Pull 2 s</span><span style="--w:1">Hold 1</span><span style="--w:2">Return 2 s</span></div>
+      <svg class="fb" viewBox="0 0 358 248" aria-hidden="true">
+        <defs><linearGradient id="fbg" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#22E4FF"/><stop offset="1" stop-color="#7C5CFF"/></linearGradient><radialGradient id="fbl"><stop offset="0" stop-color="#FF4FA3" stop-opacity=".9"/><stop offset="1" stop-color="#FF4FA3" stop-opacity="0"/></radialGradient></defs>
+        <g fill="none" stroke="url(#fbg)" stroke-width="2" opacity=".9"><path d="M110 40h140M180 40V18"/><path d="M152 92c-6 18-8 40-4 62h64c4-22 2-44-4-62z" fill="rgb(124 92 255 / .18)"/><circle cx="180" cy="76" r="14" fill="rgb(124 92 255 / .2)"/><path d="M152 96l-28-26-6-30M208 96l28-26 6-30"/><path d="M150 160h60l6 40M150 160l-6 40"/></g>
+        <ellipse cx="160" cy="120" rx="12" ry="26" fill="url(#fbl)"/><ellipse cx="200" cy="120" rx="12" ry="26" fill="url(#fbl)"/>
+        <text x="16" y="236" fill="currentColor" style="font:500 12px var(--f-m);fill:var(--mute)">3D model loads here in the app</text>
+      </svg>
+    </section>
+    <div class="row" style="gap:6px;flex-wrap:wrap">
+      <span class="chip" style="color:var(--ink);border-color:rgb(255 79 163 / .5);box-shadow:0 0 12px -2px rgb(255 79 163 / .5)">Lats</span>
+      <span class="chip">Biceps</span><span class="chip">Rear delts</span><span class="chip">Rhomboids</span>
+    </div>
+    <section class="glass logger" aria-label="Set logger">
+      <div class="lrow hd lbl"><span>Set</span><span>Last time</span><span style="text-align:center">kg</span><span style="text-align:center">Reps</span><span></span></div>
+      <div class="lrow done"><span class="n m">1</span><span class="sub">42.5 × 10</span><span class="c">45</span><span class="c">12</span><span class="tick on"><svg class="ic"><use href="#i-check"/></svg></span></div>
+      <div class="lrow done"><span class="n m">2</span><span class="sub">42.5 × 10</span><span class="c">45</span><span class="c">11</span><span class="tick on"><svg class="ic"><use href="#i-check"/></svg></span></div>
+      <div class="lrow act"><span class="n m" style="color:var(--violet)">3</span><span class="sub" style="color:var(--ink-2)">42.5 × 10</span><span class="inp">45</span><span class="inp ph">10–12</span><button class="tick go press" aria-label="Complete set 3"><svg class="ic"><use href="#i-check"/></svg></button></div>
+      <div class="lrow pend"><span class="n m">4</span><span class="sub">42.5 × 10</span><span class="c" style="color:var(--mute)">45</span><span class="c" style="color:var(--mute)">–</span><span class="tick off"></span></div>
+      <div class="row between" style="margin-top:6px;padding:0 4px"><span class="lbl">Target 4 × 10–12 · 45 kg</span><span class="chip" style="color:var(--solar)">Rest 90 s</span></div>
+    </section>
+    <section class="glass pad">
+      <div class="h3" style="margin-bottom:8px">Cues</div>
+      <ul class="cues"><li>Grip slightly wider than shoulders.</li><li>Chest up; pull the bar to the upper chest, elbows down and back.</li><li>Exhale as you pull, inhale on the return.</li></ul>
+      <div class="h3" style="margin:12px 0 6px">Avoid</div>
+      <ul class="cues"><li>Leaning far back, pulling behind the neck, shrugging.</li><li style="color:var(--rose)">Stop if your shoulder hurts.</li></ul>
+      <div class="sub" style="margin-top:8px">Cable machine · beginner–intermediate · alternatives: assisted pull-up, band pulldown</div>
+    </section>
+  </div>
+  <div class="glass e2 peek" aria-label="After lifting: cardio">
+    <div class="grab"></div>
+    <div class="row between">
+      <div style="min-width:0"><div style="font-weight:650">Then 15 min incline walk</div><div class="sub"><span class="est">90 kcal</span> <span class="tag est">est.</span> · 3 alternatives</div></div>
+      <svg class="ic" style="color:var(--mute)"><use href="#i-up"/></svg>
+    </div>
+  </div>
+  <nav class="nav" aria-label="Main">
+    <a href="#"><svg class="ic"><use href="#i-home"/></svg>Home</a>
+    <a href="#"><svg class="ic"><use href="#i-food"/></svg>Nutrition</a>
+    <a href="#" aria-current="page"><svg class="ic"><use href="#i-lift"/></svg>Workout</a>
+    <a href="#"><svg class="ic"><use href="#i-prog"/></svg>Progress</a>
+    <a href="#"><svg class="ic"><use href="#i-user"/></svg>Profile</a>
+  </nav>
+</div>
+<figcaption>4 · Workout / In session: Lat pulldown</figcaption>
+</figure>
+
+<!-- ============ 5 · PROGRESS ============ -->
+<figure>
+<div class="phone" style="--f:4;--warm:.25">
+  <div class="aur" aria-hidden="true"><i class="b1"></i><i class="b2"></i><i class="b3"></i><i class="b4"></i></div><div class="grain"></div>
+  <div class="sb"><span>16:40</span><span class="sample">Sample data</span></div>
+  <div class="scr">
+    <div class="row between">
+      <div><div class="h2">Progress</div><div class="sub">1 Oct → 10 Dec · 10 weeks</div></div>
+      <span class="chip">Weekly</span>
+    </div>
+    <section class="glass pad" aria-label="Weight trend">
+      <div class="row between" style="align-items:flex-end">
+        <div><span class="d" style="font-size:34px">84.6</span><span class="sub"> kg · 7-day avg</span><div class="sub"><span class="dn">−3.4 kg</span> since 88.0 · today 84.4</div></div>
+        <div style="text-align:right"><div class="lbl" style="color:var(--pink)">76 kg around</div><div style="font-weight:700;color:var(--pink);border-bottom:1.5px dotted currentColor">early Jun 2027</div><span class="tag proj" style="display:inline-block;margin-top:4px">projected</span></div>
+      </div>
+      <svg class="chart" id="wchart" viewBox="0 0 326 156" aria-label="Weight: actual solid, plan dotted, projection dotted range May to July"></svg>
+      <div class="row" style="gap:14px;flex-wrap:wrap;font-size:12px">
+        <span class="row m" style="gap:6px"><i style="width:16px;height:2.5px;background:var(--cyan);display:block"></i>actual</span>
+        <span class="row m" style="gap:6px"><i style="width:16px;border-top:2px dotted var(--mute);display:block"></i>plan 0.45/wk</span>
+        <span class="row m" style="gap:6px;color:var(--pink)"><i style="width:16px;border-top:2px dotted currentColor;display:block"></i>projected 0.34/wk</span>
+      </div>
+    </section>
+    <section class="glass e2 gl body3d" id="body" aria-label="Approximate 3D body, drag to rotate">
+      <div class="vctl"><button class="press" id="b-ghost" aria-pressed="true" aria-label="Show October ghost" style="width:auto;padding:0 10px;font:500 12px var(--f-m);color:var(--pink)">Oct</button><button class="press" id="b-rot" aria-pressed="true" aria-label="Auto-rotate"><svg class="ic s"><use href="#i-rot"/></svg></button></div>
+      <div class="vnote" style="color:var(--mute)">Dec · Oct ghost<br>true scale</div>
+      <div id="callouts"></div>
+      <div style="position:absolute;left:12px;right:12px;bottom:10px;z-index:2;font:500 12px/1.3 var(--f-m);color:var(--ink-2);text-align:center">Approximate shape from your measurements, not a prediction</div>
+      <svg class="fb" viewBox="0 0 358 330" aria-hidden="true">
+        <defs><linearGradient id="fbb" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#22E4FF"/><stop offset=".6" stop-color="#7C5CFF"/><stop offset="1" stop-color="#FF4FA3"/></linearGradient></defs>
+        <path d="M179 40a17 20 0 1 0 .1 0ZM150 84q29-12 58 0l14 18-6 70-8-2-2 50 4 92h-20l-8-86h-6l-8 86h-20l4-92-2-50-8 2-6-70z" fill="rgb(124 92 255 / .2)" stroke="url(#fbb)" stroke-width="2"/>
+        <path d="M146 84q33-14 66 0l16 18-6 72-10-2-2 50 4 92h-22l-8-86h-10l-8 86h-22l4-92-2-50-10 2-6-72z" fill="none" stroke="#FF4FA3" stroke-dasharray="2 4" opacity=".6"/>
+      </svg>
+    </section>
+    <section class="glass pad" aria-label="Body composition">
+      <div class="row between"><div class="h3">Body composition</div><span class="tag est">est. · US Navy</span></div>
+      <div class="comp" style="margin-top:10px">
+        <div><div class="lbl">Body fat</div><div class="v est">22.7%</div><div class="lbl">from 24.7%</div></div>
+        <div><div class="lbl">Lean mass</div><div class="v est">65.7</div><div class="lbl">kg · was 66.3</div></div>
+        <div><div class="lbl">Fat mass</div><div class="v est">19.3</div><div class="lbl">kg · was 21.7</div></div>
+      </div>
+      <div class="sub" style="margin-top:10px">Waist-to-height 0.56 → <b style="color:var(--ink)">0.54</b>. BMI 28.7 at start: a screening number, not body fat.</div>
+    </section>
+    <section class="glass pad" aria-label="Measurements">
+      <div class="row between" style="margin-bottom:8px"><div class="h3">Measurements</div><span class="lbl">cm · measured</span></div>
+      <table class="mtab">
+        <tr><th>Site</th><th>1 Oct</th><th>1 Dec</th><th>Change</th></tr>
+        <tr><td>Waist</td><td>98.0</td><td>94.5</td><td class="dn">−3.5</td></tr>
+        <tr><td>Abdomen</td><td>101</td><td>97</td><td class="dn">−4</td></tr>
+        <tr><td>Chest</td><td>104.0</td><td>102.5</td><td class="dn">−1.5</td></tr>
+        <tr><td>Hip</td><td>104</td><td>102</td><td class="dn">−2</td></tr>
+        <tr><td>Neck</td><td>40.0</td><td>39.5</td><td class="dn">−0.5</td></tr>
+        <tr><td>Shoulders</td><td>118</td><td>118</td><td>0</td></tr>
+        <tr><td>Biceps</td><td>35.0</td><td>35.2</td><td class="up">+0.2</td></tr>
+        <tr><td>Thigh</td><td>60.0</td><td>58.5</td><td class="dn">−1.5</td></tr>
+        <tr><td>Calf</td><td>38</td><td>38</td><td>0</td></tr>
+      </table>
+    </section>
+    <section class="glass pad" aria-label="Achievements">
+      <div class="h3" style="margin-bottom:10px">Achievements</div>
+      <div class="ach">
+        <span class="chip"><svg class="ic s"><use href="#i-star"/></svg>First workout · 1 Oct</span>
+        <span class="chip"><svg class="ic s"><use href="#i-star"/></svg>7-day logging streak</span>
+        <span class="chip"><svg class="ic s"><use href="#i-star"/></svg>10,000 steps × 12 days</span>
+        <span class="chip"><svg class="ic s"><use href="#i-star"/></svg>First 2 kg · 29 Oct</span>
+      </div>
+      <div class="row" style="margin-top:14px;gap:14px">
+        <div class="vessel" data-v="3.4" data-max="5" data-w="34" data-h="64" data-c1="#FFD29A" data-c2="#FF4FA3" style="--vc:#FF4FA3" role="img" aria-label="3.4 of 5 kg"></div>
+        <div><div class="lbl">Next</div><div class="h3">First 5 kg</div><div class="sub">3.4 / 5 kg lost</div></div>
+      </div>
+    </section>
+  </div>
+  <nav class="nav" aria-label="Main">
+    <a href="#"><svg class="ic"><use href="#i-home"/></svg>Home</a>
+    <a href="#"><svg class="ic"><use href="#i-food"/></svg>Nutrition</a>
+    <a href="#"><svg class="ic"><use href="#i-lift"/></svg>Workout</a>
+    <a href="#" aria-current="page"><svg class="ic"><use href="#i-prog"/></svg>Progress</a>
+    <a href="#"><svg class="ic"><use href="#i-user"/></svg>Profile</a>
+  </nav>
+</div>
+<figcaption>5 · Progress</figcaption>
+</figure>
+
+</main>
+
+<script>
+(function () {
+  var RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var html = document.documentElement;
+
+  // ---- theme toggle ----
+  var segs = document.querySelectorAll('.seg button');
+  function setTheme(t) { html.dataset.theme = t; segs.forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.t === t); }); dispatchEvent(new Event('themechange')); }
+  segs.forEach(function (b) { b.onclick = function () { setTheme(b.dataset.t); }; });
+  setTheme(html.dataset.theme);
+
+  // ---- entrance stagger index ----
+  document.querySelectorAll('.scr').forEach(function (s) { [].forEach.call(s.children, function (c, i) { c.style.setProperty('--i', i); }); });
+
+  // ---- count-up ----
+  document.querySelectorAll('[data-count]').forEach(function (el) {
+    var to = +el.dataset.count, t0 = null, delay = 450;
+    if (RM) return;
+    el.textContent = '0';
+    function f(t) { if (t0 === null) t0 = t; var p = Math.min(1, Math.max(0, (t - t0 - delay) / 1200)); el.textContent = Math.round(to * (1 - Math.pow(1 - p, 4))).toLocaleString('en-IN'); if (p < 1) requestAnimationFrame(f); }
+    requestAnimationFrame(f);
+  });
+  setTimeout(function () { document.querySelectorAll('.mac .tr i').forEach(function (i) { i.style.width = i.dataset.w + '%'; }); }, 30);
+
+  // ---- liquid vessels: spring level + damped slosh, tap to disturb ----
+  var NS = 'http://www.w3.org/2000/svg', vs = [];
+  document.querySelectorAll('.vessel').forEach(function (el, k) {
+    var W = +(el.dataset.w || 62), H = +(el.dataset.h || 122), f = Math.min(1, +el.dataset.v / +el.dataset.max), id = 'vq' + k, r = W / 2 - 1;
+    var ticks = '';
+    for (var q = 1; q < 4; q++) { var y = H - (H - 2) * q / 4; ticks += '<line x1="' + (W - 9) + '" x2="' + (W - 3) + '" y1="' + y + '" y2="' + y + '"/>'; }
+    el.innerHTML = '<svg viewBox="0 0 ' + W + ' ' + H + '" width="' + W + '" height="' + H + '"><defs>' +
+      '<clipPath id="' + id + 'c"><rect x="1" y="1" width="' + (W - 2) + '" height="' + (H - 2) + '" rx="' + r + '"/></clipPath>' +
+      '<linearGradient id="' + id + 'g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + el.dataset.c1 + '"/><stop offset="1" stop-color="' + el.dataset.c2 + '"/></linearGradient>' +
+      '<linearGradient id="' + id + 's" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity=".0"/><stop offset=".22" stop-color="#fff" stop-opacity=".28"/><stop offset=".4" stop-color="#fff" stop-opacity="0"/></linearGradient></defs>' +
+      '<rect x="1" y="1" width="' + (W - 2) + '" height="' + (H - 2) + '" rx="' + r + '" fill="var(--tint)"/>' +
+      '<g clip-path="url(#' + id + 'c)"><path class="bk" fill="url(#' + id + 'g)" opacity=".4"/><path class="fr" fill="url(#' + id + 'g)"/><path class="sf" fill="none" stroke="#fff" stroke-opacity=".85" stroke-width="1.4"/>' +
+      '<rect width="' + W + '" height="' + H + '" fill="url(#' + id + 's)"/></g>' +
+      '<g stroke="var(--edge-2)" stroke-width="1">' + ticks + '</g>' +
+      '<rect x="1" y="1" width="' + (W - 2) + '" height="' + (H - 2) + '" rx="' + r + '" fill="none" stroke="var(--edge-2)" stroke-width="1.2"/>' +
+      '<rect x="3" y="3" width="' + (W - 6) + '" height="' + (H - 6) + '" rx="' + (r - 2) + '" fill="none" stroke="var(--hi)" stroke-width="1" stroke-dasharray="' + (H * .5) + ' ' + (H * 4) + '" stroke-dashoffset="' + (-H * .1) + '"/></svg>';
+    var s = { el: el, W: W, H: H, f: f, L: RM ? f : 0, v: 0, tilt: RM ? 0 : .9, tv: 0, amp: RM ? 1.2 : 5, ph: k * 1.7,
+      bk: el.querySelector('.bk'), fr: el.querySelector('.fr'), sf: el.querySelector('.sf') };
+    el.addEventListener('pointerdown', function () { s.tv += (Math.random() < .5 ? -1 : 1) * 7; s.amp += 4; s.v -= .35; });
+    vs.push(s); draw(s, 0);
+  });
+  function wave(s, ph, off, amp) {
+    var d = 'M0 ' + s.H, top = '', base = s.H * (1 - s.L);
+    for (var x = 0; x <= s.W; x += 3) {
+      var y = base + off + amp * Math.sin(x * .13 + ph) + amp * .5 * Math.sin(x * .22 - ph * 1.4) + s.tilt * 14 * (x / s.W - .5);
+      y = Math.max(-4, y); d += ' L' + x + ' ' + y.toFixed(2); top += (x ? ' L' : 'M') + x + ' ' + y.toFixed(2);
+    }
+    return [d + ' L' + s.W + ' ' + s.H + ' Z', top];
+  }
+  function draw(s) { var a = wave(s, s.ph, 0, s.amp), b = wave(s, s.ph * .8 + 2, -3, s.amp * .8); s.fr.setAttribute('d', a[0]); s.sf.setAttribute('d', a[1]); s.bk.setAttribute('d', b[0]); }
+  var last = 0;
+  function loop(t) {
+    var el = last ? Math.min(.5, (t - last) / 1000) : .016; last = t;
+    vs.forEach(function (s) {
+      for (var r = el, dt = 1 / 120; r > 0; r -= dt) {
+        s.v += (-70 * (s.L - s.f) - 8 * s.v) * dt; s.L += s.v * dt;         // level spring, zeta ~0.48: rises, overshoots, settles
+        s.tv += (-55 * s.tilt - 2.2 * s.tv) * dt; s.tilt += s.tv * dt;      // slosh: lightly damped
+        s.amp += (1.4 - s.amp) * dt * 1.1; s.ph += dt * 2.1;
+      }
+      draw(s);
+    });
+    requestAnimationFrame(loop);
+  }
+  if (!RM) setTimeout(function () { requestAnimationFrame(loop); }, 500);
+
+  // ---- onboarding toggles ----
+  var week = document.getElementById('week');
+  week.addEventListener('click', function (e) {
+    var b = e.target.closest('.day'); if (!b) return;
+    var veg = b.getAttribute('aria-pressed') !== 'true', day = b.querySelector('b').textContent;
+    b.setAttribute('aria-pressed', veg); b.setAttribute('aria-label', day + ': ' + (veg ? 'veg' : 'non-veg'));
+    b.querySelector('svg').setAttribute('class', 'mk ' + (veg ? 'veg' : 'nv')); b.querySelector('use').setAttribute('href', veg ? '#i-veg' : '#i-nv');
+    b.querySelector('span').textContent = veg ? 'Veg' : 'NV';
+    var n = week.querySelectorAll('[aria-pressed="true"]').length; document.getElementById('vegc').textContent = n; document.getElementById('nvc').textContent = 7 - n;
+  });
+  document.querySelectorAll('.tog').forEach(function (b) { b.onclick = function () { var on = b.getAttribute('aria-pressed') !== 'true'; b.setAttribute('aria-pressed', on); b.querySelector('use').setAttribute('href', on ? '#i-check' : '#i-x'); }; });
+  var mealn = document.getElementById('mealn'), slots = document.getElementById('slots');
+  document.querySelectorAll('.stepper button').forEach(function (b, i) { b.onclick = function () { var n = Math.max(3, Math.min(6, +mealn.textContent + (i ? 1 : -1))); mealn.textContent = n; slots.innerHTML = '<i></i>'.repeat(n); }; });
+
+  // ---- dinner fluid sheet ----
+  var dinner = document.getElementById('dinner');
+  dinner.querySelector('.sheet-h').onclick = function () { var c = dinner.classList.toggle('closed'); this.setAttribute('aria-expanded', !c); };
+
+  // ---- weight chart: actual solid, plan dotted, projection dotted cone ----
+  var W = 326, Hh = 156, X0 = 30, X1 = 318, Y0 = 8, Y1 = 132, D = 303;  // 1 Oct 2026 → 31 Jul 2027
+  function X(d) { return X0 + d / D * (X1 - X0); } function Y(kg) { return Y0 + (89 - kg) / (89 - 74.5) * (Y1 - Y0); }
+  var wk = [88.0, 87.6, 87.3, 86.8, 86.6, 86.1, 85.7, 85.4, 85.0, 84.8, 84.6], c = document.getElementById('wchart'), g = '';
+  [88, 84, 80, 76].forEach(function (k) { g += '<line x1="' + X0 + '" x2="' + X1 + '" y1="' + Y(k) + '" y2="' + Y(k) + '" stroke="var(--edge)"/><text x="0" y="' + (Y(k) + 4) + '">' + k + '</text>'; });
+  [['Oct', 0], ['Dec', 61], ['Feb', 123], ['Apr', 182], ['Jun', 243]].forEach(function (m) { g += '<text x="' + (X(m[1]) - 2) + '" y="' + (Hh - 6) + '">' + m[0] + '</text>'; });
+  g += '<text x="' + (X0 + 4) + '" y="' + (Y(76) + 13) + '" style="fill:var(--ink-2)">target 76 kg</text>';
+  g += '<path d="M' + X(70) + ' ' + Y(84.6) + ' L' + X(226) + ' ' + Y(76) + ' L' + X(287) + ' ' + Y(76) + ' Z" fill="rgb(255 79 163 / .14)"/>';
+  g += '<line x1="' + X(0) + '" y1="' + Y(88) + '" x2="' + X(187) + '" y2="' + Y(76) + '" stroke="var(--mute)" stroke-width="1.6" stroke-dasharray="1 4" stroke-linecap="round"/>';
+  g += '<line x1="' + X(70) + '" y1="' + Y(84.6) + '" x2="' + X(247) + '" y2="' + Y(76) + '" stroke="var(--pink)" stroke-width="2" stroke-dasharray="1 4.5" stroke-linecap="round"/>';
+  g += '<circle cx="' + X(247) + '" cy="' + Y(76) + '" r="4" fill="none" stroke="var(--pink)" stroke-width="1.6" stroke-dasharray="2 2"/>';
+  var pts = wk.map(function (k, i) { return X(i * 7).toFixed(1) + ' ' + Y(k).toFixed(1); });
+  g += '<path d="M' + pts.join(' L') + ' L' + X(70) + ' ' + Y1 + ' L' + X(0) + ' ' + Y1 + ' Z" fill="url(#wfill)"/>';
+  g += '<defs><linearGradient id="wfill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#22E4FF" stop-opacity=".28"/><stop offset="1" stop-color="#22E4FF" stop-opacity="0"/></linearGradient></defs>';
+  g += '<path id="wline" d="M' + pts.join(' L') + '" fill="none" stroke="var(--cyan)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="filter:drop-shadow(0 0 6px rgb(34 228 255 / .7))"/>';
+  g += '<circle cx="' + X(70) + '" cy="' + Y(84.6) + '" r="4.5" fill="var(--cyan)" style="filter:drop-shadow(0 0 6px #22E4FF)"/>';
+  c.innerHTML = g;
+  var sp = wk.map(function (k, i) { return (i * 14) + ' ' + (4 + (88.2 - k) / 3.8 * 36).toFixed(1); });
+  document.getElementById('spark').innerHTML = '<path d="M' + sp.join(' L') + '" fill="none" stroke="var(--cyan)" stroke-width="2" stroke-linecap="round" vector-effect="non-scaling-stroke" style="filter:drop-shadow(0 0 4px rgb(34 228 255 / .7))"/>';
+  if (!RM) { var wl = document.getElementById('wline'), L = wl.getTotalLength(); wl.style.strokeDasharray = L; wl.style.strokeDashoffset = L; wl.animate([{ strokeDashoffset: L }, { strokeDashoffset: 0 }], { duration: 1600, delay: 900, easing: 'cubic-bezier(.22,1,.36,1)', fill: 'forwards' }); }
+})();
+</script>
+
+<script type="module">
+// ======================= real 3D (three.js r160) =======================
+const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const hosts = [document.getElementById('body'), document.getElementById('lift')];
+let THREE;
+try { THREE = await import('https://unpkg.com/three@0.160.0/build/three.module.js'); } catch (e) { hosts.forEach(h => h.classList.add('nogl')); }
+if (THREE) { try { start(); } catch (e) { console.error(e); hosts.forEach(h => h.classList.add('nogl')); } }
+
+function start() {
+  const V = THREE.Vector3, isLight = () => document.documentElement.dataset.theme === 'light';
+  const C = c => c / (2 * Math.PI) / 100;               // circumference (cm) -> radius (m)
+  const SX = 1.18, SZ = 0.74;                             // elliptical torso cross-section
+  const mats = [];
+  // aurora glass: fresnel rim + height gradient + faint scanline
+  function aurora(a, b, c, alpha) {
+    const m = new THREE.ShaderMaterial({
+      transparent: true, depthWrite: alpha > .5,
+      uniforms: { cA: { value: new THREE.Color(a) }, cB: { value: new THREE.Color(b) }, cC: { value: new THREE.Color(c) }, uA: { value: alpha }, uT: { value: 0 }, uL: { value: 0 }, uY0: { value: 0 }, uY1: { value: 1.8 } },
+      vertexShader: `varying vec3 vN; varying vec3 vV; varying float vY;
+        void main(){ vec4 wp = modelMatrix*vec4(position,1.); vY = wp.y; vN = normalize(mat3(modelMatrix)*normal); vV = normalize(cameraPosition-wp.xyz); gl_Position = projectionMatrix*viewMatrix*wp; }`,
+      fragmentShader: `uniform vec3 cA,cB,cC; uniform float uA,uT,uL,uY0,uY1; varying vec3 vN; varying vec3 vV; varying float vY;
+        void main(){ vec3 n = normalize(vN); float f = pow(1.-abs(dot(n,normalize(vV))),2.); float h = clamp((vY-uY0)/(uY1-uY0),0.,1.);
+          vec3 b = mix(cA,cB,smoothstep(0.,.55,h)); b = mix(b,cC,smoothstep(.6,1.,h));
+          float scan = smoothstep(.92,1.,sin(vY*110.-uT*2.2))*.18;
+          vec3 col = b*(.2+.95*f) + vec3(1.)*pow(f,3.)*.55 + b*scan;
+          col = mix(col, b*(.55+.4*f), uL);
+          gl_FragColor = vec4(col, uA*(.38+.62*f)); }`
+    });
+    mats.push(m); return m;
+  }
+  const glow = (col, op) => new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: op, blending: THREE.AdditiveBlending, depthWrite: false });
+  const lathe = (pts, mat) => new THREE.Mesh(new THREE.LatheGeometry(pts.map(([r, y]) => new THREE.Vector2(r, y)), 48), mat);
+
+  // ----- human form from lathes, driven by measurements -----
+  function torsoPts(m) { return [[0, .79], [.09, .8], [C(m.hip) * .94, .86], [C(m.hip), .93], [C(m.abd), 1.0], [C(m.waist), 1.08], [(C(m.waist) + C(m.chest)) / 2, 1.19], [C(m.chest), 1.3], [C(m.sh) * .9, 1.39], [C(m.sh) * .78, 1.45], [C(m.neck) * 1.45, 1.49], [C(m.neck), 1.52], [C(m.neck) * .95, 1.6], [0, 1.61]]; }
+  function legPts(m) { return [[0, .02], [.032, .03], [.034, .09], [.045, .2], [C(m.calf), .36], [.05, .5], [.054, .53], [C(m.thigh) * .84, .66], [C(m.thigh), .76], [C(m.thigh) * .96, .85], [0, .87]]; }
+  function armPts(m) { return [[0, -.71], [.03, -.69], [.034, -.64], [.024, -.6], [.04, -.47], [.036, -.34], [C(m.bi) * .92, -.2], [C(m.bi) * .95, -.08], [.052, 0], [0, .045]]; }
+  function human(m, mat, pose) {
+    const g = new THREE.Group();
+    const t = lathe(torsoPts(m), mat); t.scale.set(SX, 1, SZ); g.add(t);
+    const head = new THREE.Mesh(new THREE.SphereGeometry(.1, 40, 28), mat); head.scale.set(.88, 1.14, .98); head.position.y = 1.72; g.add(head);
+    if (pose !== 'seated') {
+      [-1, 1].forEach(s => { const l = lathe(legPts(m), mat); l.position.x = s * .092; l.rotation.z = s * .02; g.add(l);
+        const a = new THREE.Group(); a.position.set(s * .205, 1.42, 0); a.rotation.z = s * .17; a.add(lathe(armPts(m), mat)); g.add(a); });
+    }
+    return g;
+  }
+  const DEC = { hip: 102, abd: 97, waist: 94.5, chest: 102.5, sh: 118, neck: 39.5, thigh: 58.5, calf: 38, bi: 35.2 };
+  const OCT = { hip: 104, abd: 101, waist: 98, chest: 104, sh: 118, neck: 40, thigh: 60, calf: 38, bi: 35 };
+
+  function rig(host, camPos, look, fov) {
+    const canvas = document.createElement('canvas'); host.prepend(canvas);
+    const r = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+    const w = host.clientWidth, h = host.clientHeight;
+    r.setPixelRatio(Math.min(devicePixelRatio, 2)); r.setSize(w, h, false);
+    const cam = new THREE.PerspectiveCamera(fov, w / h, .05, 30); cam.position.copy(camPos); cam.lookAt(look);
+    const scene = new THREE.Scene(), spin = new THREE.Group(); scene.add(spin);
+    // drag to rotate with inertia; auto-rotate resumes after release
+    const st = { rot: 0, vel: 0, drag: false, auto: true, lastX: 0, idle: 0 };
+    canvas.addEventListener('pointerdown', e => { st.drag = true; st.lastX = e.clientX; st.vel = 0; canvas.setPointerCapture(e.pointerId); });
+    canvas.addEventListener('pointermove', e => { if (!st.drag) return; const dx = e.clientX - st.lastX; st.lastX = e.clientX; st.rot += dx * .012; st.vel = dx * .012 * 60; });
+    const up = () => { st.drag = false; st.idle = 0; }; canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up);
+    const floor = new THREE.Mesh(new THREE.RingGeometry(.34, .36, 72), glow(0x7C5CFF, .55)); floor.rotation.x = -Math.PI / 2; floor.position.y = .005; scene.add(floor);
+    const floor2 = new THREE.Mesh(new THREE.RingGeometry(.48, .485, 72), glow(0x22E4FF, .3)); floor2.rotation.x = -Math.PI / 2; scene.add(floor2);
+    return { r, cam, scene, spin, st, w, h, look };
+  }
+  function stepSpin(R, dt, autoFn) {
+    const s = R.st;
+    if (!s.drag) { s.rot += s.vel * dt; s.vel *= Math.pow(.04, dt); s.idle += dt; if (s.auto && !RM && s.idle > .6) s.rot += autoFn(dt); }
+    R.spin.rotation.y = s.rot;
+  }
+
+  // ================= Progress body =================
+  const B = rig(document.getElementById('body'), new V(0, .95, 4.8), new V(0, .85, 0), 30);
+  const bodyMat = aurora(0x22E4FF, 0x7C5CFF, 0xFF4FA3, .92);
+  const ghostMat = aurora(0xFF4FA3, 0xFF4FA3, 0xFFB86B, .34);
+  const dec = human(DEC, bodyMat), oct = human(OCT, ghostMat);
+  oct.renderOrder = -1; B.spin.add(oct, dec);
+  const bands = [['Chest', 1.3, DEC.chest, OCT.chest, C(DEC.chest), 0], ['Waist', 1.08, DEC.waist, OCT.waist, C(DEC.waist), 0], ['Hip', .93, DEC.hip, OCT.hip, C(DEC.hip), 0], ['Thigh', .74, DEC.thigh, OCT.thigh, C(DEC.thigh), .092]];
+  const bandMeshes = [];
+  bands.forEach(([n, y, , , r, x]) => {
+    const grp = new THREE.Group(); grp.position.set(x, y, 0); grp.scale.set(x ? 1 : SX, 1, x ? 1 : SZ);
+    const core = new THREE.Mesh(new THREE.TorusGeometry(r * 1.045, .0035, 8, 96), glow(0x7EF0FF, .95)); core.rotation.x = Math.PI / 2;
+    const halo = new THREE.Mesh(new THREE.TorusGeometry(r * 1.045, .014, 8, 96), glow(0x22E4FF, .22)); halo.rotation.x = Math.PI / 2;
+    grp.add(core, halo); B.spin.add(grp); bandMeshes.push(halo);
+  });
+  // callouts: camera only orbits on Y, so each band's screen height is fixed
+  const co = document.getElementById('callouts');
+  bands.forEach(([n, y, d, o], i) => {
+    const p = new V(0, y, 0).project(B.cam), top = (-p.y * .5 + .5) * B.h, right = i % 2 === 1;
+    const el = document.createElement('div'); el.className = 'callout' + (right ? ' r' : '');
+    el.style.top = top + 'px'; el.style[right ? 'right' : 'left'] = '12px';
+    el.innerHTML = `<div><b>${d}</b>${n} · <small>Oct ${o}</small></div>`; co.appendChild(el);
+  });
+  document.getElementById('b-ghost').onclick = function () { oct.visible = !oct.visible; this.setAttribute('aria-pressed', oct.visible); };
+  document.getElementById('b-rot').onclick = function () { B.st.auto = !B.st.auto; this.setAttribute('aria-pressed', B.st.auto); };
+  B.st.rot = -.35;
+
+  // ================= Workout: lat pulldown mannequin =================
+  const L = rig(document.getElementById('lift'), new V(1.75, 1.5, 2.5), new V(0, 1.18, -.2), 36);
+  const figMat = aurora(0x22E4FF, 0x7C5CFF, 0xB9A8FF, .9);
+  const fig = human(DEC, figMat, 'seated'); fig.position.y = -.36; L.spin.add(fig);
+  const unit = new THREE.CylinderGeometry(1, 1, 1, 20), ball = new THREE.SphereGeometry(1, 20, 14);
+  function seg(r, mat) { const m = new THREE.Mesh(unit, mat); m.userData.r = r; L.spin.add(m); return m; }
+  function place(m, a, b) { const d = new V().subVectors(b, a), len = d.length(); m.position.copy(a).addScaledVector(d, .5); m.scale.set(m.userData.r, len, m.userData.r); m.quaternion.setFromUnitVectors(new V(0, 1, 0), d.normalize()); }
+  function dot(r, mat, p) { const m = new THREE.Mesh(ball, mat); m.scale.setScalar(r); if (p) m.position.copy(p); L.spin.add(m); return m; }
+  // legs: thighs forward, shins down
+  [-1, 1].forEach(s => { const hip = new V(s * .1, .56, 0), knee = new V(s * .11, .6, -.44), ank = new V(s * .11, .1, -.5);
+    place(seg(.075, figMat), hip, knee); place(seg(.05, figMat), knee, ank); dot(.06, figMat, knee); dot(.05, figMat, ank); });
+  // machine as light-wire
+  const wire = new THREE.LineBasicMaterial({ color: 0x9B86FF, transparent: true, opacity: .55 });
+  function box(w, h, d, x, y, z) { const e = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(w, h, d)), wire); e.position.set(x, y, z); L.spin.add(e); }
+  box(.46, .07, .42, 0, .43, -.06); box(.06, .4, .06, 0, .2, -.06); box(.07, 2.4, .07, 0, 1.2, -.85); box(.07, .07, .8, 0, 2.38, -.48); box(.5, .07, .1, 0, .72, -.43);
+  const pulley = new THREE.Mesh(new THREE.TorusGeometry(.05, .01, 8, 32), glow(0xB9A8FF, .8)); pulley.position.set(0, 2.3, -.12); L.spin.add(pulley);
+  const barMat = new THREE.MeshBasicMaterial({ color: 0xE9E4FF });
+  const bar = seg(.016, barMat), cable = seg(.004, glow(0xB9A8FF, .9));
+  const arms = [-1, 1].map(s => ({ s, up: seg(.045, figMat), lo: seg(.037, figMat), el: dot(.045, figMat), ha: dot(.042, figMat) }));
+  // lats: glow on the back, brighter as the bar comes down
+  const latMat = glow(0xFF4FA3, .5), latCore = glow(0xFFB0D8, .4);
+  const lats = [-1, 1].map(s => { const g = new THREE.Group(); const a = new THREE.Mesh(ball, latMat); a.scale.set(.075, .2, .03); const b = new THREE.Mesh(ball, latCore); b.scale.set(.045, .14, .02); b.position.z = .005; g.add(a, b); g.position.set(s * .11, .86, .105); g.rotation.z = s * .28; L.spin.add(g); return g; });
+  const L1 = .29, L2 = .27;
+  function pose(e) {
+    const hy = 1.82 - .76 * e, hz = -.1 - .14 * e, hx = .37 - .04 * e;
+    const H = [new V(-hx, hy, hz), new V(hx, hy, hz)];
+    arms.forEach((A, i) => {
+      const S = new V(A.s * .2, 1.06 - .035 * (1 - e) + .03 * (1 - e), .0), Hn = H[i];
+      const d = new V().subVectors(Hn, S), dl = Math.min(d.length(), L1 + L2 - .002), dir = d.clone().normalize();
+      const a = (L1 * L1 - L2 * L2 + dl * dl) / (2 * dl), hh = Math.sqrt(Math.max(0, L1 * L1 - a * a));
+      const pole = new V(A.s * 1, -.35, .7), perp = pole.sub(dir.clone().multiplyScalar(pole.dot(dir))).normalize();
+      const E = S.clone().addScaledVector(dir, a).addScaledVector(perp, hh), Hc = S.clone().addScaledVector(dir, dl);
+      place(A.up, S, E); place(A.lo, E, Hc); A.el.position.copy(E); A.ha.position.copy(Hc);
+    });
+    place(bar, new V(-.55, hy, hz), new V(.55, hy, hz));
+    place(cable, new V(0, hy, hz), pulley.position);
+    lats.forEach(g => { g.scale.set(1 + .18 * e, 1, 1); });
+    latMat.opacity = .28 + .6 * e; latCore.opacity = .2 + .7 * e;
+  }
+  // tempo 2-1-2: pull 2 s, hold 1 s, return 2 s, settle .6 s
+  const CYC = 5.6, tspans = document.querySelectorAll('#tempo span'), ease = x => x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+  let tl = 0, phase = -1, zoom = 1, zv = 0, zt = 1;
+  function tempo(t) { const c = t % CYC; let e, ph; if (c < 2) { e = ease(c / 2); ph = 0; } else if (c < 3) { e = 1; ph = 1; } else if (c < 5) { e = 1 - ease((c - 3) / 2); ph = 2; } else { e = 0; ph = -1; }
+    if (ph !== phase) { phase = ph; tspans.forEach((s, i) => s.classList.toggle('on', i === ph)); } return e; }
+  document.getElementById('l-rot').onclick = function () { L.st.auto = !L.st.auto; this.setAttribute('aria-pressed', L.st.auto); };
+  document.getElementById('l-rep').onclick = () => { tl = 0; };
+  document.getElementById('l-zoom').onclick = function () { zt = zt === 1 ? .7 : 1; this.setAttribute('aria-pressed', zt !== 1); };
+  const camBase = L.cam.position.clone();
+  pose(RM ? 1 : 0); if (RM) tspans[1].classList.add('on');
+
+  function theme() { const l = isLight() ? 1 : 0; mats.forEach(m => m.uniforms.uL.value = l); wire.color.set(l ? 0x5537D0 : 0x9B86FF); barMat.color.set(l ? 0x3F3770 : 0xE9E4FF); }
+  addEventListener('themechange', theme); theme();
+
+  let last = performance.now(), T = 0;
+  function frame(now) {
+    const dt = Math.min(.05, (now - last) / 1000); last = now; T += dt;
+    mats.forEach(m => m.uniforms.uT.value = T);
+    stepSpin(B, dt, d => d * .32);
+    bandMeshes.forEach((m, i) => m.material.opacity = .16 + .1 * Math.sin(T * 2 + i));
+    B.r.render(B.scene, B.cam);
+    // lift: gentle sway around the 3/4-rear view
+    stepSpin(L, dt, d => (Math.sin(T * .35) * .38 - (L.st.rot % (Math.PI * 2))) * d * .8);
+    if (!RM) { tl += dt; pose(tempo(tl)); }
+    zv += (-120 * (zoom - zt) - 22 * zv) * dt; zoom += zv * dt;     // critically-damped zoom spring
+    L.cam.position.copy(L.look).addScaledVector(camBase.clone().sub(L.look), zoom); L.cam.lookAt(L.look);
+    L.r.render(L.scene, L.cam);
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>
