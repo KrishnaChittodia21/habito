@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { toCsv, validateBackup } from '../src/lib/backup.ts';
+import { backupDue, toCsv, validateBackup } from '../src/lib/backup.ts';
 
 const good = {
   app: 'habito',
@@ -42,4 +42,14 @@ test('CSV flattens nested fields and quotes awkward values', () => {
   assert.equal(head, 'date,cm.waist,cm.hip,note,tags');
   assert.equal(r1, '2026-12-01,94.5,102,"after ""cheat"", day",');
   assert.equal(r2, '2026-12-08,94,,,a; b');
+});
+
+test('backup reminder: after a first week, then every 30 days, quiet while snoozed', () => {
+  const at = (today: string, lastBackup: string | null = null, snoozedUntil: string | null = null) => backupDue({ today, startDate: '2026-12-01', lastBackup, snoozedUntil });
+  assert.equal(at('2026-12-07'), false, 'first week: nothing to lose yet');
+  assert.equal(at('2026-12-08'), true);
+  assert.equal(at('2026-12-30', '2026-12-01'), false);
+  assert.equal(at('2026-12-31', '2026-12-01'), true);
+  assert.equal(at('2026-12-31', '2026-12-01', '2027-01-07'), false, 'snoozed');
+  assert.equal(at('2027-01-07', '2026-12-01', '2027-01-07'), true, 'snooze over');
 });

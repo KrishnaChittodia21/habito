@@ -1,10 +1,12 @@
 // Progress: weight trend vs plan with an honest projection, body measurements over time, composition estimates.
 import { useLiveQuery } from 'dexie-react-hooks';
-import { Plus, Trash2 } from 'lucide-react';
+import { ChevronRight, Plus, Trash2 } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { useState } from 'react';
+import HoloStage from '../components/HoloStage.tsx';
 import { daysBetween, type WeighIn } from '../lib/calc.ts';
 import { db, type Measurement, type MeasurementKey, type Profile } from '../lib/db.ts';
-import { bodyEstimate, currentWeight, journey, localToday, type Journey } from '../lib/plan.ts';
+import { bodyEstimate, currentWeight, girthFor, journey, localToday, type Journey } from '../lib/plan.ts';
 
 const fmt = (n: number, d = 1) => n.toLocaleString('en-IN', { minimumFractionDigits: d, maximumFractionDigits: d });
 const short = (iso: string) => new Date(`${iso}T00:00:00`).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
@@ -18,12 +20,19 @@ export default function Progress({ profile }: { profile: Profile }) {
   const weighIns = useLiveQuery(() => db.weighIns.orderBy('date').toArray(), []);
   const measures = useLiveQuery(() => db.measurements.orderBy('date').toArray(), []);
   const [adding, setAdding] = useState(false);
+  const [from, setFrom] = useState<string | null>(null);
+  const [to, setTo] = useState<string | null>(null);
   if (!weighIns || !measures) return <main className="screen" aria-busy="true" />;
 
   const j = journey(profile, weighIns, today);
   const w = currentWeight(profile, weighIns, today);
-  const first = measures[0];
-  const latest = measures.at(-1);
+  // one measurement per month (the latest), compared month against month
+  const byMonth = new Map(measures.map((m) => [m.date.slice(0, 7), m] as const));
+  const months = [...byMonth.keys()];
+  const toKey = to && byMonth.has(to) ? to : months.at(-1);
+  const fromKey = from && byMonth.has(from) && toKey && from < toKey ? from : months.filter((m) => !toKey || m < toKey).at(-1) ?? toKey;
+  const first = fromKey ? byMonth.get(fromKey) : undefined;
+  const latest = toKey ? byMonth.get(toKey) : undefined;
   const estFirst = first ? bodyEstimate(profile, first, weightOn(weighIns, first.date) ?? profile.startKg) : null;
   const estLast = latest && latest !== first ? bodyEstimate(profile, latest, weightOn(weighIns, latest.date) ?? w.kg) : null;
 
@@ -40,6 +49,11 @@ export default function Progress({ profile }: { profile: Profile }) {
         </div>
       </header>
 
+      <Link to="/review" className="glass card spread mat review-link" style={{ ['--i' as string]: 1 }}>
+        <span><b>Weekly review</b><br /><span className="sub">Your week, the last 8 weeks, and achievements</span></span>
+        <ChevronRight size={20} aria-hidden="true" />
+      </Link>
+
       <section className="glass card stack ticks mat" style={{ ['--i' as string]: 1 }}>
         <div className="spread"><h3>Weight</h3><span className={`mono ${j.changeKg <= 0 ? 'down' : 'up'}`}>{j.changeKg <= 0 ? '−' : '+'}{fmt(Math.abs(j.changeKg))} kg</span></div>
         <WeightChart j={j} raw={weighIns} target={profile.targetKg} today={today} />
@@ -53,6 +67,33 @@ export default function Progress({ profile }: { profile: Profile }) {
         ) : (
           <p className="sub">A projection from your own trend appears once you have weigh-ins spread over at least a week.</p>
         )}
+      </section>
+
+      <section className="glass card stack mat" style={{ ['--i' as string]: 2 }} aria-label="Body shape by month">
+        <div className="spread"><h3>Body shape</h3><span className="tag">from tape · not a scan</span></div>
+        {months.length >= 2 && (
+          <div className="grid2">
+            <label className="field"><span>From</span>
+              <select className="input" value={fromKey} onChange={(e) => setFrom(e.target.value)}>
+                {months.filter((m) => m < toKey!).map((m) => <option key={m} value={m}>{monthLabel(m)}</option>)}
+              </select>
+            </label>
+            <label className="field"><span>To</span>
+              <select className="input" value={toKey} onChange={(e) => { setTo(e.target.value); if (fromKey && fromKey >= e.target.value) setFrom(null); }}>
+                {months.filter((m) => m > months[0]).map((m) => <option key={m} value={m}>{monthLabel(m)}</option>)}
+              </select>
+            </label>
+          </div>
+        )}
+        {latest ? (
+          <div className={first && latest !== first ? 'grid2' : ''}>
+            {first && latest !== first && <ShapeView profile={profile} m={first} />}
+            <ShapeView profile={profile} m={latest} before={first && latest !== first ? first : undefined} />
+          </div>
+        ) : (
+          <p className="sub">Add chest, waist, hip or thigh measurements and your hologram takes your shape.</p>
+        )}
+        {months.length === 1 && <p className="sub">Measure again next month to see the two side by side.</p>}
       </section>
 
       <section className="glass card stack mat" style={{ ['--i' as string]: 2 }}>
@@ -119,7 +160,7 @@ export default function Progress({ profile }: { profile: Profile }) {
         </ul>
       </section>
 
-      {adding && <MeasureSheet previous={latest} onClose={() => setAdding(false)} />}
+      {adding && <MeasureSheet previous={measures.at(-1)} onClose={() => setAdding(false)} />}
     </main>
   );
 }
@@ -210,5 +251,23 @@ function MeasureSheet({ previous, onClose }: { previous?: Measurement; onClose: 
         </div>
       </div>
     </>
+  );
+}
+
+const monthLabel = (ym: string) => new Date(`${ym}-01T00:00:00`).toLocaleDateString('en-IN', { month: 'short', year: 'numeric' });
+
+function ShapeView({ profile, m, before }: { profile: Profile; m: Measurement; before?: Measurement }) {
+  const waist = m.cm.waist ?? m.cm.abdomen;
+  const was = before ? before.cm.waist ?? before.cm.abdomen : undefined;
+  const change = waist != null && was != null ? waist - was : null;
+  const label = monthLabel(m.date.slice(0, 7));
+  return (
+    <HoloStage height={250} girth={girthFor(profile.heightCm, m)} label={`Body shape, ${label}${waist ? `, waist ${fmt(waist)} cm` : ''}`}>
+      <div className="hud glass ticks" style={{ left: 0, top: 'auto', bottom: 2 }} data-part="waist">
+        <div className="lab">{label.toUpperCase()}</div>
+        {waist != null && <div className="v" style={{ fontSize: 18 }}>{fmt(waist)}<small>cm waist</small></div>}
+        {change != null && change !== 0 && <div className={`mono ${change < 0 ? 'down' : 'up'}`}>{change < 0 ? '−' : '+'}{fmt(Math.abs(change))} cm</div>}
+      </div>
+    </HoloStage>
   );
 }

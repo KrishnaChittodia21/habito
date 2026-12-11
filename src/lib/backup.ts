@@ -1,4 +1,5 @@
 // Backup file format and validation. Pure (no IndexedDB) so it can be unit-tested; db.ts does the reading/writing.
+import { daysBetween } from './calc.ts';
 
 export interface BackupFile {
   app: 'habito';
@@ -10,7 +11,7 @@ export interface BackupFile {
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 /** Rows each table must have, keyed by its primary key field. */
-const KEY: Record<string, string> = { profile: 'id', weighIns: 'date', measurements: 'date', dayLogs: 'date' };
+const KEY: Record<string, string> = { profile: 'id', weighIns: 'date', measurements: 'date', dayLogs: 'date', foodLogs: 'date', dayPlans: 'date', sets: 'date', activities: 'date', events: 'date' };
 
 export type Validation = { ok: true; file: BackupFile } | { ok: false; error: string };
 
@@ -58,4 +59,13 @@ function flatten(obj: Record<string, unknown>, prefix = ''): Record<string, unkn
     else out[key] = Array.isArray(v) ? v.join('; ') : v;
   }
   return out;
+}
+
+/**
+ * All data lives on this one device, so a lost phone loses everything. Remind once there is a week of data with no
+ * backup, then every 30 days after the last one, unless the user asked to be reminded later.
+ */
+export function backupDue(o: { today: string; startDate: string; lastBackup: string | null; snoozedUntil: string | null }): boolean {
+  if (o.snoozedUntil && o.today < o.snoozedUntil) return false;
+  return o.lastBackup ? daysBetween(o.lastBackup, o.today) >= 30 : daysBetween(o.startDate, o.today) >= 7;
 }

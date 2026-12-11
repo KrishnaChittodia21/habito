@@ -1,6 +1,9 @@
 // Turns a profile + logged data into the numbers every screen shows. Pure: screens pass data in, nothing is read here.
 import * as c from './calc.ts';
 import type { Measurement, Profile, WeighIn } from './db.ts';
+import { eventAdjustment, type DayAdjustment, type PlanEvent } from './events.ts';
+import { activityAllowance } from './training.ts';
+import type { Girth } from '../three/holo.ts';
 
 export function ageOn(birthDate: string, onDate: string): number {
   const [by, bm, bd] = birthDate.split('-').map(Number);
@@ -19,6 +22,8 @@ export interface DailyTargets {
   bmr: number;
   tdee: number;
   kcal: number;
+  /** included in kcal */
+  activityKcal: number;
   delta: number;
   rateKgPerWeek: number;
   adjustments: string[];
@@ -27,18 +32,20 @@ export interface DailyTargets {
   steps: number;
 }
 
-export function dailyTargets(p: Profile, weightKg: number, onDate: string): DailyTargets {
+/** `activityKcal`: the day's allowance for workouts and sports (training.activityAllowance), added on top of the target. */
+export function dailyTargets(p: Profile, weightKg: number, onDate: string, activityKcal = 0): DailyTargets {
   const bmr = c.bmr({ sex: p.sex, weightKg, heightCm: p.heightCm, ageYears: ageOn(p.birthDate, onDate) });
   const tdee = c.tdee(bmr, p.activity);
   const t = c.calorieTarget({ tdeeKcal: tdee, bmrKcal: bmr, sex: p.sex, weightKg, goal: p.goal, rateKgPerWeek: p.rateKgPerWeek });
   return {
     bmr: Math.round(bmr),
     tdee: Math.round(tdee),
-    kcal: t.kcal,
+    kcal: t.kcal + activityKcal,
+    activityKcal,
     delta: t.delta,
     rateKgPerWeek: t.rateKgPerWeek,
     adjustments: t.adjustments,
-    macros: c.macros({ kcal: t.kcal, weightKg, goal: p.goal }),
+    macros: c.macros({ kcal: t.kcal + activityKcal, weightKg, goal: p.goal }),
     waterMl: c.waterMl(weightKg),
     steps: c.stepsTarget(p.stepsTarget),
   };
@@ -107,4 +114,30 @@ export function bodyEstimate(p: Profile, m: Measurement, weightKg: number): Body
 export function localToday(d = new Date()): string {
   const z = new Date(d.getTime() - d.getTimezoneOffset() * 60_000);
   return z.toISOString().slice(0, 10);
+}
+
+/**
+ * The target a screen shows for a date: the normal plan, plus half the net burn of logged training, plus event
+ * adjustments (extra on the day, small cuts around it, maintenance on trips). Home and Nutrition both use this.
+ */
+export function dayTarget(p: Profile, weightKg: number, date: string, o: { activities: { kcal: number }[]; trained: boolean; events: PlanEvent[] }): DailyTargets & { allowance: number; events: DayAdjustment } {
+  const base = dailyTargets(p, weightKg, date);
+  const floor = Math.max(base.bmr, c.MIN_KCAL[p.sex]);
+  const events = eventAdjustment(o.events, date, { kcal: base.kcal, tdee: base.tdee, floor });
+  const allowance = activityAllowance({ kg: weightKg, activities: o.activities, strengthMinutes: o.trained ? p.training.minutesPerSession : 0 });
+  return { ...dailyTargets(p, weightKg, date, allowance + events.delta), allowance, events };
+}
+
+/** Typical circumference ÷ height, so tape measurements can shape the hologram (an approximate mannequin, not a scan). */
+const SHAPE_REF = { chest: 0.55, waist: 0.47, hip: 0.55, thigh: 0.31 } as const;
+
+export function girthFor(heightCm: number, m?: Measurement | null): Girth {
+  const g: Girth = {};
+  if (!m) return g;
+  const cm = { chest: m.cm.chest, waist: m.cm.waist ?? m.cm.abdomen, hip: m.cm.hip, thigh: m.cm.thigh };
+  for (const k of Object.keys(SHAPE_REF) as (keyof typeof SHAPE_REF)[]) {
+    const v = cm[k];
+    if (v) g[k] = Math.round(Math.min(1.4, Math.max(0.75, v / (SHAPE_REF[k] * heightCm))) * 1000) / 1000;
+  }
+  return g;
 }

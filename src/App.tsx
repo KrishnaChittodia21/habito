@@ -3,10 +3,12 @@ import { ChartLine, Dumbbell, House, User, UtensilsCrossed } from 'lucide-react'
 import { HashRouter, Navigate, NavLink, Route, Routes } from 'react-router-dom';
 import { db } from './lib/db.ts';
 import Home from './pages/Home.tsx';
+import Nutrition from './pages/Nutrition.tsx';
+import Workout from './pages/Workout.tsx';
 import Onboarding from './pages/Onboarding.tsx';
 import Profile from './pages/Profile.tsx';
 import Progress from './pages/Progress.tsx';
-import Upcoming from './pages/Upcoming.tsx';
+import Review from './pages/Review.tsx';
 
 const TABS = [
   { to: '/', label: 'Home', Icon: House },
@@ -46,9 +48,10 @@ export default function App() {
           <>
             <Routes>
               <Route path="/" element={<Home profile={profile} />} />
-              <Route path="/nutrition" element={<Upcoming title="Nutrition" phase="Indian meal planner, food log and macro tracking" />} />
-              <Route path="/workout" element={<Upcoming title="Workout" phase="training split, exercise demos, set logger and cardio alternatives" />} />
+              <Route path="/nutrition" element={<Nutrition profile={profile} />} />
+              <Route path="/workout" element={<Workout profile={profile} />} />
               <Route path="/progress" element={<Progress profile={profile} />} />
+              <Route path="/review" element={<Review profile={profile} />} />
               <Route path="/profile" element={<Profile profile={profile} />} />
               <Route path="/edit-profile" element={<Onboarding existing={profile} />} />
               <Route path="*" element={<Navigate to="/" replace />} />

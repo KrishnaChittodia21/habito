@@ -2,7 +2,7 @@
 
 These are live mockups, made before any app code. Each folder has an `index.html`: open it in a browser. You need internet for Google Fonts and three.js (from unpkg).
 Dark is the default. Each file has a Light/Dark toggle, or you can add `?theme=light` to the URL. Drag any 3D figure to rotate it.
-All three show the same five screens with the same **sample** data from `BRIEF.md`.
+All three show the same five screens with the same **sample** data.
 
 | Folder | Direction | Signature move |
 |---|---|---|

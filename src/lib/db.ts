@@ -75,23 +75,82 @@ export interface DayLog {
   note?: string;
 }
 
-export const SCHEMA_VERSION = 1;
+/** One eaten food. Nutrition is copied in at logging time, so dataset updates never rewrite history. */
+export interface FoodLog {
+  id?: number;
+  date: string;
+  slot: string;
+  foodId?: string;
+  name: string;
+  servings: number;
+  kcal: number;
+  proteinG: number;
+  carbsG: number;
+  fatG: number;
+  fibreG: number;
+  /** logged from the meal plan rather than added by hand */
+  planned?: boolean;
+}
+
+/** Only the user's changes to a generated day plan: the plan itself is recomputed. */
+export interface DayPlan {
+  date: string;
+  /** this date only: veg instead of non-veg or the other way round */
+  diet?: DietDay;
+  /** per meal slot, how many times it was re-rolled */
+  swaps?: Record<string, number>;
+  /** this date only: planned exercise id → the one used instead (machine busy, felt wrong) */
+  exercises?: Record<string, string>;
+}
+
+/** One logged set. */
+export interface SetLog {
+  id?: number;
+  date: string;
+  exerciseId: string;
+  set: number;
+  reps?: number;
+  kg?: number;
+  seconds?: number;
+}
+
+/** A sport or cardio session. `kcal` is the net estimate at logging time. */
+export interface Activity {
+  id?: number;
+  date: string;
+  type: string;
+  minutes: number;
+  kcal: number;
+}
+
+export type { PlanEvent } from './events.ts';
+
+export const SCHEMA_VERSION = 4;
 
 export const db = new Dexie('habito') as Dexie & {
   profile: EntityTable<Profile, 'id'>;
   weighIns: EntityTable<WeighIn, 'date'>;
   measurements: EntityTable<Measurement, 'date'>;
   dayLogs: EntityTable<DayLog, 'date'>;
+  foodLogs: EntityTable<FoodLog, 'id'>;
+  dayPlans: EntityTable<DayPlan, 'date'>;
+  sets: EntityTable<SetLog, 'id'>;
+  activities: EntityTable<Activity, 'id'>;
+  events: EntityTable<import('./events.ts').PlanEvent, 'id'>;
 };
 
-db.version(SCHEMA_VERSION).stores({
-  profile: 'id',
-  weighIns: 'date',
-  measurements: 'date',
-  dayLogs: 'date',
-});
+db.version(1).stores({ profile: 'id', weighIns: 'date', measurements: 'date', dayLogs: 'date' });
+db.version(2).stores({ foodLogs: '++id, date', dayPlans: 'date' });
+db.version(3).stores({ sets: '++id, date, exerciseId', activities: '++id, date' });
+db.version(4).stores({ events: '++id, date' });
 
-export const TABLES = ['profile', 'weighIns', 'measurements', 'dayLogs'] as const;
+export const TABLES = ['profile', 'weighIns', 'measurements', 'dayLogs', 'foodLogs', 'dayPlans', 'sets', 'activities', 'events'] as const;
+
+/** What a day's training adds to its calorie target: logged activities, and whether any sets were logged. */
+export async function dayTraining(date: string) {
+  const [activities, sets] = await Promise.all([db.activities.where('date').equals(date).toArray(), db.sets.where('date').equals(date).count()]);
+  return { activities, trained: sets > 0 };
+}
 export type TableName = (typeof TABLES)[number];
 
 /** Read-modify-write of one day's log inside a transaction, so quick taps never overwrite each other. */
@@ -99,6 +158,14 @@ export function updateDay(date: string, change: (current: DayLog) => Partial<Day
   return db.transaction('rw', db.dayLogs, async () => {
     const cur = (await db.dayLogs.get(date)) ?? { date };
     await db.dayLogs.put({ ...cur, ...change(cur), date });
+  });
+}
+
+/** Read-modify-write of one date's plan overrides. */
+export function updatePlan(date: string, change: (current: DayPlan) => Partial<DayPlan>) {
+  return db.transaction('rw', db.dayPlans, async () => {
+    const cur = (await db.dayPlans.get(date)) ?? { date };
+    await db.dayPlans.put({ ...cur, ...change(cur), date });
   });
 }
 

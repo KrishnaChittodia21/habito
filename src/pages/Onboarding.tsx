@@ -58,7 +58,7 @@ function Num({ label, value, onChange, unit, hint, error, step = 0.1 }: { label:
   );
 }
 
-function Stepper({ value, min, max, step = 1, onChange, label }: { value: number; min: number; max: number; step?: number; onChange: (n: number) => void; label: string }) {
+export function Stepper({ value, min, max, step = 1, onChange, label }: { value: number; min: number; max: number; step?: number; onChange: (n: number) => void; label: string }) {
   return (
     <div className="stepper" role="group" aria-label={label}>
       <button type="button" aria-label={`Fewer ${label}`} disabled={value <= min} onClick={() => onChange(Math.max(min, value - step))}><Minus size={18} /></button>
@@ -220,7 +220,7 @@ export default function Onboarding({ existing }: { existing?: Profile }) {
             <Chips options={['Eggs', 'Dairy', 'Chicken', 'Fish', 'Mutton']}
               selected={(['eggs', 'dairy', 'chicken', 'fish', 'mutton'] as const).filter((k) => p.diet[k]).map((k) => k[0].toUpperCase() + k.slice(1))}
               onToggle={(v) => { const k = v.toLowerCase() as 'eggs'; setDiet({ [k]: !p.diet[k] }); }} />
-            <small>Eggs and dairy are allowed on veg days only if you pick them here.</small>
+            <small>Veg days have no meat, fish or eggs. Dairy follows your choice here.</small>
           </div>
         </>
       ),
@@ -302,7 +302,7 @@ export default function Onboarding({ existing }: { existing?: Profile }) {
         {step > 0 || existing ? (
           <button className="btn icon ghost" aria-label="Back" onClick={() => (step > 0 ? setStep(step - 1) : nav(-1))}><ArrowLeft size={20} /></button>
         ) : null}
-        <div className="progress-steps" style={{ flex: 1 }} aria-label={`Step ${step + 1} of ${steps.length}`}>
+        <div className="progress-steps" style={{ flex: 1 }} role="progressbar" aria-label="Setup progress" aria-valuemin={1} aria-valuemax={steps.length} aria-valuenow={step + 1} aria-valuetext={`Step ${step + 1} of ${steps.length}`}>
           {steps.map((_, i) => <i key={i} className={i <= step ? 'on' : ''} />)}
         </div>
         <span className="mono muted">{step + 1}/{steps.length}</span>

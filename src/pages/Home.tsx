@@ -1,12 +1,16 @@
 // Home: the hologram body is the dashboard (designs/b-hologram) with today's numbers pinned to it, and liquid
 // meters (designs/c-aurora) for intake and movement. Only logged data and labelled estimates appear here.
 import { useLiveQuery } from 'dexie-react-hooks';
-import { Droplet, Footprints, Plus, Scale } from 'lucide-react';
+import { Droplet, Footprints, HardDriveDownload, Plus, Scale } from 'lucide-react';
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import HoloStage from '../components/HoloStage.tsx';
 import LiquidMeter from '../components/LiquidMeter.tsx';
-import { db, updateDay, type DayLog, type Profile } from '../lib/db.ts';
-import { bodyEstimate, currentWeight, dailyTargets, journey, localToday } from '../lib/plan.ts';
+import { backupDue } from '../lib/backup.ts';
+import { addDays } from '../lib/calc.ts';
+import { dayTraining, db, updateDay, type DayLog, type Profile } from '../lib/db.ts';
+import { dietFor, sum } from '../lib/meals.ts';
+import { bodyEstimate, currentWeight, dayTarget, girthFor, journey, localToday } from '../lib/plan.ts';
 
 const fmt = (n: number, d = 0) => n.toLocaleString('en-IN', { minimumFractionDigits: d, maximumFractionDigits: d });
 const dateLabel = (iso: string, opts: Intl.DateTimeFormatOptions) => new Date(`${iso}T00:00:00`).toLocaleDateString('en-IN', opts);
@@ -16,17 +20,24 @@ export default function Home({ profile }: { profile: Profile }) {
   const weighIns = useLiveQuery(() => db.weighIns.orderBy('date').toArray(), []);
   const log = useLiveQuery(async () => (await db.dayLogs.get(today)) ?? { date: today }, [today]);
   const lastMeasure = useLiveQuery(() => db.measurements.orderBy('date').last(), []);
+  const foods = useLiveQuery(() => db.foodLogs.where('date').equals(today).toArray(), [today]);
+  const dayPlan = useLiveQuery(async () => (await db.dayPlans.get(today)) ?? null, [today]);
+  const training = useLiveQuery(() => dayTraining(today), [today]);
+  const events = useLiveQuery(() => db.events.toArray(), []);
   const [sheet, setSheet] = useState(false);
-  if (!weighIns || !log) return <main className="screen" aria-busy="true" />;
+  const [snooze, setSnooze] = useState(() => localStorage.getItem('habito.backupSnooze'));
+  const lastBackup = localStorage.getItem('habito.lastBackup');
+  if (!weighIns || !log || !foods || dayPlan === undefined || !training || !events) return <main className="screen" aria-busy="true" />;
+  const remindBackup = backupDue({ today, startDate: profile.createdAt.slice(0, 10), lastBackup, snoozedUntil: snooze });
 
   const w = currentWeight(profile, weighIns, today);
-  const t = dailyTargets(profile, w.kg, today);
+  const t = dayTarget(profile, w.kg, today, { ...training, events });
   const j = journey(profile, weighIns, today);
   const est = lastMeasure ? bodyEstimate(profile, lastMeasure, w.kg) : null;
-  const weekday = (new Date(`${today}T00:00:00`).getDay() + 6) % 7; // Monday = 0
-  const veg = profile.diet.week[weekday] === 'veg';
-  const eatenKcal = 0; // food logging arrives with the Nutrition module
-  const eatenProtein = 0;
+  const veg = dietFor(profile, today, dayPlan?.diet) === 'veg';
+  const eaten = sum(foods);
+  const eatenKcal = eaten.kcal;
+  const eatenProtein = Math.round(eaten.proteinG);
   const steps = log.steps ?? 0;
   const water = log.waterMl ?? 0;
   const weighedToday = w.date === today && w.measured;
@@ -46,7 +57,7 @@ export default function Home({ profile }: { profile: Profile }) {
         <button className="btn sm" onClick={() => setSheet(true)}><Plus size={18} /> Log</button>
       </header>
 
-      <HoloStage label={`Hologram of your body. Weight ${fmt(w.kg, 1)} kg, ${fmt(t.kcal - eatenKcal)} kcal left today.`}>
+      <HoloStage girth={girthFor(profile.heightCm, lastMeasure)} label={`Hologram of your body. Weight ${fmt(w.kg, 1)} kg, ${eatenKcal > t.kcal ? `${fmt(eatenKcal - t.kcal)} kcal over` : `${fmt(t.kcal - eatenKcal)} kcal left`} today.`}>
         <div className="hud glass ticks mat" style={{ ['--i' as string]: 2, left: 0, top: 8 }} data-part="chest">
           <div className="lab">{weighedToday ? 'WEIGHT · TODAY' : w.measured ? `WEIGHT · ${dateLabel(w.date, { day: 'numeric', month: 'short' }).toUpperCase()}` : 'WEIGHT · START'}</div>
           <div className="v">{fmt(w.kg, 1)}<small>kg</small></div>
@@ -65,11 +76,11 @@ export default function Home({ profile }: { profile: Profile }) {
         )}
         <div className="hud glass ticks mat" style={{ ['--i' as string]: 4, right: 0, top: 8 }} data-part="belly">
           <div className="lab">ENERGY</div>
-          <div className="v">{fmt(t.kcal - eatenKcal)}<small>kcal left</small></div>
+          <div className="v">{fmt(Math.abs(t.kcal - eatenKcal))}<small>{eatenKcal > t.kcal ? 'kcal over' : 'kcal left'}</small></div>
         </div>
         <div className="hud glass ticks mat" style={{ ['--i' as string]: 5, right: 0, top: 104 }} data-part="arm">
           <div className="lab">PROTEIN</div>
-          <div className="v">{fmt(t.macros.proteinG - eatenProtein)}<small>g left</small></div>
+          <div className="v">{fmt(Math.max(0, t.macros.proteinG - eatenProtein))}<small>g left</small></div>
         </div>
         <div className="hud glass ticks mat" style={{ ['--i' as string]: 6, right: 0, top: 200 }} data-part="foot">
           <div className="lab">STEPS</div>
@@ -89,10 +100,23 @@ export default function Home({ profile }: { profile: Profile }) {
           <button className="btn sm ghost" style={{ flex: 1 }} onClick={() => setSheet(true)}><Footprints size={16} /> Steps</button>
           <button className="btn sm ghost" style={{ flex: 1 }} onClick={() => setSheet(true)}><Scale size={16} /> Weight</button>
         </div>
-        <p className="sub" style={{ marginTop: 10 }}>Meals log into these meters once the Nutrition tab is built. Steps are entered by hand: Habito doesn't read your phone's step counter.</p>
+        <p className="sub" style={{ marginTop: 10 }}><Link to="/nutrition">Log meals in Nutrition.</Link> Steps are entered by hand: Habito doesn't read your phone's step counter.</p>
       </section>
 
-      {!weighedToday && (
+      {remindBackup && (
+        <section className="glass card stack mat" style={{ ['--i' as string]: 8 }} aria-label="Backup reminder">
+          <p className="row" style={{ margin: 0 }}><HardDriveDownload size={20} aria-hidden="true" /> <b>Time for a backup</b></p>
+          <p className="sub" style={{ margin: 0 }}>Everything Habito knows lives only on this phone. {lastBackup ? `Your last backup was ${lastBackup}.` : "You haven't made a backup yet."} If the phone is lost or the browser is cleared, a backup file is the only way back.</p>
+          <div className="row">
+            <Link className="btn sm cta" to="/profile">Back up now</Link>
+            <button className="btn sm ghost" onClick={() => { const until = addDays(today, 7); localStorage.setItem('habito.backupSnooze', until); setSnooze(until); }}>Remind me in a week</button>
+          </div>
+        </section>
+      )}
+
+      {t.events.notes.map((n) => <p key={n} className="note mat" style={{ ['--i' as string]: 8 }}>{n}</p>)}
+
+      {!weighedToday && !t.events.trip && (
         <button className="btn cta block mat" style={{ ['--i' as string]: 8 }} onClick={() => setSheet(true)}>
           <Scale size={18} /> Log this morning's weight
         </button>
